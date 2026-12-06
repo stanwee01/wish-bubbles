@@ -154,20 +154,37 @@ const $=id=>document.getElementById(id);
 const guess=t=>{t=' '+t.toLowerCase()+' ';for(const c of CATS)for(const w of c.kw){if(new RegExp('[^a-z]'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(e?s)?[^a-z]').test(t))return c.k}return 'other'};
 const ago=ts=>{const d=(Date.now()-ts)/864e5;if(d<1/24)return 'just now';if(d<1)return Math.round(d*24)+'h ago';if(d<30)return Math.round(d)+'d ago';return new Date(ts).toLocaleDateString()};
 
-/* ---------- storage: this device first, synced to your account when available ---------- */
-const LS='wishbubbles.v1',LP='wishbubbles.pend';
-let items={},pend=new Set(),col=null;
+/* ---------- storage: this device first, synced across your devices through the site ---------- */
+const LS='wishbubbles.v1',LT='wishbubbles.tombs';
+let items={},tombs={};
 try{items=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){}
-try{pend=new Set(JSON.parse(localStorage.getItem(LP)||'[]'))}catch(e){}
-const cache=()=>{try{localStorage.setItem(LS,JSON.stringify(items));localStorage.setItem(LP,JSON.stringify([...pend]))}catch(e){}};
-const queue={};
-function push(id){
-  if(!col){pend.add(id);cache();return}
-  queue[id]=(queue[id]||Promise.resolve()).then(()=>items[id]?col.doc(id).set({...items[id]}):col.doc(id).delete())
-   .catch(e=>{pend.add(id);cache();toast(e&&e.code==='quota_exceeded'?'Storage full — clear some “got it” items':'Couldn’t sync — kept on this device')});
+try{tombs=JSON.parse(localStorage.getItem(LT)||'{}')||{}}catch(e){}
+const cache=()=>{try{localStorage.setItem(LS,JSON.stringify(items));localStorage.setItem(LT,JSON.stringify(tombs))}catch(e){}};
+const ver=i=>i?(i.u||i.at||0):0;
+function put(it){it={...it,u:Math.max(Date.now(),ver(items[it.id])+1)};delete tombs[it.id];items[it.id]=it;cache();render();soon()}
+function drop(id){const it=items[id];delete items[id];tombs[id]=Date.now();cache();render();soon();return it}
+let syncing=false,again=false,st=null;
+function soon(){clearTimeout(st);st=setTimeout(sync,500)}
+function mergeIn(d){
+  let changed=false;
+  for(const it of d.items||[]){const l=items[it.id];if(ver(it)>Math.max(ver(l),tombs[it.id]||0)){items[it.id]=it;delete tombs[it.id];changed=true}}
+  for(const [id,tu] of Object.entries(d.tombs||{})){const l=items[id];if(l&&ver(l)<tu){delete items[id];changed=true}if(!items[id]&&(tombs[id]||0)<tu)tombs[id]=tu}
+  cache();if(changed)render();
 }
-function put(it){items[it.id]=it;cache();render();push(it.id)}
-function drop(id){const it=items[id];delete items[id];cache();render();push(id);return it}
+async function sync(){
+  if(syncing){again=true;return}
+  syncing=true;
+  try{
+    const r=await fetch('/api/items',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:Object.values(items),tombs})});
+    if(r.status===401){setSync('Signed out');location.replace('/');return}
+    if(!r.ok)throw new Error(r.status);
+    mergeIn(await r.json());setSync('Synced');
+  }catch(e){setSync(navigator.onLine===false?'Offline — saved on this device':'Couldn’t sync — saved on this device')}
+  syncing=false;if(again){again=false;sync()}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+addEventListener('online',sync);
+setInterval(()=>{if(!document.hidden)sync()},30000);
 const setSync=t=>$('sync').textContent=t;
 
 /* ---------- capture ---------- */
@@ -343,32 +360,11 @@ $('tbtn').addEventListener('click',()=>{if(undo)undo();undo=null;$('toast').clas
 chips();render();
 try{$('q').focus({preventScroll:true})}catch(e){}
 
-/* ---------- account sync ---------- */
-
-(async()=>{
-  if(!window.claude||!claude.use){setSync('Saved on this device');return}
-  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
-  const uid=db&&user?await user.id():null;
-  if(!uid){setSync('Saved on this device');return}
-  col=db.collection('data/users/'+uid);setSync('Syncing…');
-  let first=true;
-  const t=setTimeout(()=>setSync('Offline — showing this device’s copy'),10000);
-  col.onSnapshot(s=>{
-    if(s.metadata.fromCache&&!s.size)return;
-    const m={};s.docs.forEach(d=>{const v=d.data();if(v&&typeof v.text==='string')m[d.id]={...v,id:d.id}});
-    if(first&&!s.metadata.fromCache){
-      first=false;clearTimeout(t);setSync('Synced to your account');
-      const local=items,ids=[...pend];pend.clear();
-      ids.forEach(id=>{if(local[id])m[id]=local[id];else delete m[id]});
-      items=m;cache();render();ids.forEach(push);return;
-    }
-    items=m;cache();render();
-  },()=>{clearTimeout(t);col=null;setSync('Sync off — saved on this device')});
-})();
+setSync('Syncing…');sync();
 }
 </script>
 <script>{const u=new URLSearchParams(location.search),t=[u.get('title'),u.get('text'),u.get('url')].filter(Boolean).join(' ').trim();
 if(t){const q=document.getElementById('q');q.value=t.slice(0,140);q.dispatchEvent(new Event('input'));q.focus();history.replaceState(null,'','/')}}
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));</script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));</script>
 </body>
 </html>
