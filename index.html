@@ -248,7 +248,7 @@ function sizeRoom(){
 }
 function render(){
   const all=Object.values(items),open=all.filter(i=>!i.done),done=all.length-open.length;
-  const vis=(showDone?all:open).slice().sort(byTop),cnt={},keep=new Set();
+  const vis=(showDone?all.filter(i=>i.done):open).slice().sort(byTop),cnt={},keep=new Set();
   $('empty').hidden=vis.length>0;trash.hidden=!vis.length;
   const W=room.clientWidth||320,H=room.clientHeight||400,vb=innerHeight-room.getBoundingClientRect().top-$('dock').offsetHeight/2;
   vis.forEach(i=>{
