@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+// Version number goes up by itself with every GitHub build (Google Play needs a new one for each upload).
+def buildNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+def ks = System.getenv('KEYSTORE_FILE')
+
+android {
+    namespace 'ph.stanwee.wishbubbles'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'ph.stanwee.wishbubbles'
+        minSdk 24
+        targetSdk 36
+        versionCode buildNo
+        versionName "1.0.${buildNo}"
+    }
+    signingConfigs {
+        if (ks) {
+            upload {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks) signingConfig signingConfigs.upload
+        }
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

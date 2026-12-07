@@ -26,6 +26,28 @@ export async function POST(request) {
       return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
     }
 
+    if (action === 'delete') {
+      // Deletes the account and everything in it. Needs the password, whether signed in or not.
+      const pw = String(body.password || '');
+      let email = String(body.email || '').trim().toLowerCase();
+      if (!email) { const cu = await currentUser(request); if (cu) email = cu.email; }
+      if (!EMAIL.test(email) || !pw) return json({ error: 'Enter your email and password.' }, 400);
+      const key = sha('login:' + email);
+      const f = (await sql`SELECT n FROM wb_login_fails WHERE key = ${key} AND first_at > now() - interval '15 minutes'`)[0];
+      if (f && f.n >= 8) return json({ error: 'Too many tries. Wait 15 minutes and try again.' }, 429);
+      const u = (await sql`SELECT id, pw_hash FROM wb_users WHERE email = ${email}`)[0];
+      if (!u || !(await checkPassword(pw, u.pw_hash))) {
+        await sql`INSERT INTO wb_login_fails (key, n, first_at) VALUES (${key}, 1, now())
+                  ON CONFLICT (key) DO UPDATE SET n = wb_login_fails.n + 1`;
+        await wait(600);
+        return json({ error: 'Wrong email or password.' }, 401);
+      }
+      await sql`DELETE FROM wb_items WHERE user_id = ${u.id}`;
+      await sql`DELETE FROM wb_sessions WHERE user_id = ${u.id}`;
+      await sql`DELETE FROM wb_users WHERE id = ${u.id}`;
+      return json({ ok: true, deleted: true }, 200, { 'Set-Cookie': clearCookie });
+    }
+
     const email = String(body.email || '').trim().toLowerCase();
     const pw = String(body.password || '');
     if (!EMAIL.test(email)) return json({ error: 'Enter a valid email address.' }, 400);

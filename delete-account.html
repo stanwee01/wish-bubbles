@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete your Wish Bubbles account</title>
+<meta name="theme-color" content="#ffeadb">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffeadb,#1d1420);--card:light-dark(#fff6ef,#2a1e2e);--ink:light-dark(#2b1d24,#f7ece6);--mute:light-dark(#7a6570,#b9a8b2);--line:light-dark(#f0d2bf,#3d2e42);--red:#e5484d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;display:grid;place-items:center;padding:24px 16px}
+main{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:28px 24px}
+img{width:72px;height:72px;border-radius:20px;display:block;margin-bottom:14px}
+h1{font:600 28px/1.1 Fredoka,Nunito,sans-serif;margin:0 0 10px}
+p,li{color:var(--ink)}
+.mute{color:var(--mute);font-size:14px}
+ul{padding-left:20px;margin:8px 0 18px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+input[type=email],input[type=password]{width:100%;height:50px;border-radius:25px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 18px;font-size:16px}
+input:focus{outline:none;border-color:var(--red)}
+.ok{display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px;font-weight:400}
+.ok input{width:20px;height:20px;margin-top:2px;flex:none}
+button{width:100%;height:52px;border:0;border-radius:26px;background:var(--red);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.msg{min-height:22px;margin-top:10px;font-weight:700;font-size:14px}
+.msg.err{color:var(--red)}
+.done{text-align:center}
+a{color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+  <img src="/icon-192.png" alt="">
+  <h1>Delete your Wish Bubbles account</h1>
+  <div id="formView">
+    <p>Deleting your account permanently removes:</p>
+    <ul>
+      <li>your account (name, email and password)</li>
+      <li>every item on your list, including completed ones</li>
+      <li>all your signed-in sessions</li>
+    </ul>
+    <p class="mute">This happens right away and can’t be undone. You can also do this inside the app: tap your initial ▸ Settings ▸ Delete my account.</p>
+    <form id="f" novalidate>
+      <label for="em">Email</label>
+      <input id="em" type="email" autocomplete="email" required>
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <label class="ok"><input type="checkbox" id="sure"> I understand my account and list will be deleted forever.</label>
+      <button id="go" disabled>Delete my account</button>
+      <div class="msg err" id="msg" role="alert"></div>
+    </form>
+    <p class="mute">Forgot your password? Email <a href="mailto:stanwee.parreno@gmail.com">stanwee.parreno@gmail.com</a> from the address on your account and ask for deletion. We’ll delete it within 7 days.</p>
+  </div>
+  <div id="doneView" class="done" hidden>
+    <p><b>Your account and list have been deleted.</b></p>
+    <p class="mute">Thanks for trying Wish Bubbles.</p>
+  </div>
+  <p class="mute" style="margin-top:18px"><a href="/privacy">Privacy policy</a> · <a href="/">Back to Wish Bubbles</a></p>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+$('sure').addEventListener('change',()=>{$('go').disabled=!$('sure').checked});
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const email=$('em').value.trim(),password=$('pw').value;
+  if(!email||!password){$('msg').textContent='Enter your email and password.';return}
+  $('go').disabled=true;$('msg').textContent='';
+  try{
+    const r=await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',email,password})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){$('msg').textContent=d.error||'Couldn’t delete. Try again.';$('go').disabled=false;return}
+    $('formView').hidden=true;$('doneView').hidden=false;
+  }catch(err){$('msg').textContent='Can’t reach the server. Check your connection.';$('go').disabled=false}
+});
+}
+</script>
+</body>
+</html>

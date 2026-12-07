@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Wish Bubbles">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -177,6 +177,16 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 .tg input:checked{background:#2fbf71}.tg input:checked::after{transform:translateX(18px)}
 .tg small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .set .note{font-size:12px;color:var(--mute);margin:8px 0 0}
+.set .links a{color:var(--ink);font-weight:700;font-size:14px;display:inline-flex;min-height:40px;align-items:center}
+.set .danger{min-height:44px;border-radius:22px;border:1.5px solid #e5484d;background:none;color:#e5484d;font-weight:700;padding:0 16px}
+.set button.danger#delGo{background:#e5484d;color:#fff}
+.delbox{display:block;margin-top:12px;padding:14px;border:1.5px solid #e5484d;border-radius:18px}
+.delbox[hidden]{display:none}
+.delbox p{margin:0 0 10px;font-size:14px}
+.delbox input{width:100%;height:48px;border-radius:24px;border:2px solid var(--line);background:var(--bg);padding:0 18px;font-size:16px}
+.delbox .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.delbox .row button{min-height:44px;border-radius:22px;border:1.5px solid var(--line);background:none;font-weight:700;padding:0 16px}
+.delbox .err{color:#e5484d;font-weight:600;font-size:13px;min-height:18px;margin-top:6px}
 .ph .pic{width:60px;flex:none;font-size:32px;border:2px solid var(--line);--s:0}
 .emos{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .emos button{flex:none;width:40px;height:40px;border-radius:50%;border:1.5px solid transparent;background:none;font-size:22px;line-height:1}
@@ -209,6 +219,7 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
     <small id="aHint" hidden>At least 8 characters.</small>
     <button class="go" id="aGo">Log in</button>
     <div class="err" id="authErr" role="alert"></div>
+    <p style="margin:12px 0 0;font-size:12px"><a href="/privacy" style="color:var(--mute)">Privacy policy</a> · <a href="/delete-account" style="color:var(--mute)">Delete an account</a></p>
   </form>
 </section>
 <div class="scrim" id="scrim"></div>
@@ -225,6 +236,15 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
   <h3>Search on</h3>
   <div id="shopList"></div>
   <p class="note">These buttons show when you open an item. Saved on this device.</p>
+  <h3>Account</h3>
+  <div class="links"><a href="/privacy" target="_blank" rel="noopener">Privacy policy ↗</a></div>
+  <button type="button" class="danger" id="delStart">Delete my account</button>
+  <form class="delbox" id="delBox" hidden novalidate>
+    <p><b>This permanently deletes your account and every item on your list.</b> It can’t be undone.</p>
+    <input id="delPw" type="password" autocomplete="current-password" placeholder="Your password" aria-label="Your password">
+    <div class="row"><button type="button" id="delCancel">Cancel</button><button class="danger" id="delGo">Delete forever</button></div>
+    <div class="err" id="delErr" role="alert"></div>
+  </form>
 </section>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn" hidden>Undo</button></div>
 
@@ -625,6 +645,22 @@ function drawSettings(){
 function openSettings(){$('acctMenu').hidden=true;if(cur)closeSheet();drawSettings();$('settings').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('setClose').focus(),50)}
 function closeSettings(){$('settings').classList.remove('on');if(!cur)$('scrim').classList.remove('on')}
 $('openSettings').addEventListener('click',openSettings);
+$('delStart').addEventListener('click',()=>{$('delBox').hidden=false;$('delStart').hidden=true;$('delErr').textContent='';setTimeout(()=>$('delPw').focus(),50)});
+$('delCancel').addEventListener('click',()=>{$('delBox').hidden=true;$('delStart').hidden=false;$('delPw').value=''});
+$('delBox').addEventListener('submit',async e=>{
+  e.preventDefault();const pw=$('delPw').value;if(!pw){$('delErr').textContent='Enter your password.';return}
+  $('delGo').disabled=true;$('delErr').textContent='';
+  try{
+    const r=await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',password:pw})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){$('delErr').textContent=d.error||'Couldn’t delete. Try again.';return}
+    try{localStorage.removeItem(LS);localStorage.removeItem(LT);localStorage.removeItem('wishbubbles.last');localStorage.removeItem('wishbubbles.name')}catch(err){}
+    $('delPw').value='';$('delBox').hidden=true;$('delStart').hidden=false;closeSettings();
+    me=null;LS=LT=null;items={};tombs={};render();$('acct').hidden=true;$('hello').textContent='Wish Bubbles';
+    authMode='login';showAuth('Your account and list were deleted.');
+  }catch(err){$('delErr').textContent='Can’t reach the server. Check your connection.'}
+  finally{$('delGo').disabled=false}
+});
 $('setClose').addEventListener('click',closeSettings);
 $('scrim').addEventListener('click',closeSettings);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('settings').classList.contains('on'))closeSettings()});

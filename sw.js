@@ -1,7 +1,7 @@
 // Wish Bubbles offline support.
 // Pages: try the network first (so new versions show), fall back to the cached app offline.
 // Icons and fonts: serve from cache, refresh in the background. The /api sync calls are never cached.
-const C = 'wish-bubbles-v3';
+const C = 'wish-bubbles-v4';
 const SHELL = ['/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); self.skipWaiting(); });
