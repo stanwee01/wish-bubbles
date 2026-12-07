@@ -42,6 +42,30 @@ body{padding-bottom:var(--dock,150px)}
 .gotall{min-height:36px;border-radius:18px;border:1.5px solid var(--line);background:var(--bg2);padding:0 14px;font-size:13px;font-weight:700;white-space:nowrap}
 .gotall[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .gotall:disabled{opacity:.45;cursor:default}
+.top{position:relative}
+.acct{width:36px;height:36px;border-radius:50%;border:0;background:var(--acc);color:#fff;font:600 16px/1 Fredoka,Nunito,sans-serif}
+.acct[hidden]{display:none}
+.acctMenu{position:absolute;right:max(4vw,14px);top:58px;z-index:9;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:200px;box-shadow:0 12px 30px -12px rgba(0,0,0,.35)}
+.acctMenu[hidden]{display:none}
+.acctMenu span{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.acctMenu button{min-height:40px;border-radius:20px;border:1.5px solid var(--line);background:none;font-weight:700}
+body.authing .top,body.authing .sky,body.authing .dock,body.authing .dz{visibility:hidden}
+.auth{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:var(--bg);overflow:auto}
+.auth[hidden]{display:none}
+.auth form{width:100%;max-width:360px;background:var(--bg2);border:1px solid var(--line);border-radius:28px;padding:26px 22px;text-align:center}
+.auth img{width:84px;height:84px;border-radius:22px;display:block;margin:0 auto 12px}
+.auth h1{font-size:28px;margin-bottom:4px}
+.auth p{margin:0 0 16px;color:var(--mute);font-size:14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:22px;padding:4px;margin-bottom:14px}
+.tabs button{min-height:40px;border-radius:18px;border:0;background:none;font-weight:700;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.auth input{width:100%;height:52px;border-radius:26px;border:2px solid var(--line);background:var(--bg);padding:0 20px;font-size:17px;margin-bottom:10px}
+.auth input:focus{outline:none;border-color:var(--acc)}
+.auth .go{width:100%;height:52px;border:0;border-radius:26px;background:var(--acc);color:#fff;font-size:16px;font-weight:700;margin-top:4px}
+.auth .go:disabled{opacity:.6}
+.auth .err{color:#e5484d;font-weight:600;font-size:14px;min-height:20px;margin:6px 0 0}
+.auth small{display:block;color:var(--mute);font-size:12px;margin:-4px 0 10px;text-align:left;padding-left:12px}
+.auth small[hidden]{display:none}
 form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 #q{flex:1;height:52px;border-radius:26px;border:2px solid var(--line);background:var(--bg2);padding:0 20px;font-size:17px}
 #q:focus{border-color:var(--acc);outline:none}
@@ -52,7 +76,8 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 .hint{max-width:900px;margin:0 auto;font-size:12px;color:var(--mute);min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <header class="top">
-  <div class="hd"><h1>Wish Bubbles</h1><div class="hr"><span class="sync" id="sync">Saved on this device</span><button class="gotall" id="gotall" aria-pressed="false" disabled>Completed 0</button></div></div>
+  <div class="hd"><h1>Wish Bubbles</h1><div class="hr"><span class="sync" id="sync">Saved on this device</span><button class="gotall" id="gotall" aria-pressed="false" disabled>Completed 0</button><button class="acct" id="acct" aria-label="Account" hidden></button></div></div>
+  <div class="acctMenu" id="acctMenu" hidden><span id="acctEmail"></span><button id="logout">Log out</button></div>
 </header>
 
 <style>
@@ -157,6 +182,19 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 </footer>
 <div class="dz" id="trash" aria-hidden="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg><small>Delete</small></div>
 <div class="dz" id="gotz" aria-hidden="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><small id="gotzl">Got it</small></div>
+<section class="auth" id="auth" hidden aria-labelledby="authT">
+  <form id="authForm" autocomplete="on" novalidate>
+    <img src="/icon-192.png" alt="">
+    <h1 id="authT">Wish Bubbles</h1>
+    <p>Your floating list of things to buy, on every device.</p>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tabIn" aria-selected="true">Log in</button><button type="button" role="tab" id="tabUp" aria-selected="false">Create account</button></div>
+    <input id="aEmail" type="email" name="email" autocomplete="email" inputmode="email" placeholder="Email" aria-label="Email" required>
+    <input id="aPw" type="password" name="password" autocomplete="current-password" placeholder="Password" aria-label="Password" minlength="8" required>
+    <small id="aHint" hidden>At least 8 characters.</small>
+    <button class="go" id="aGo">Log in</button>
+    <div class="err" id="authErr" role="alert"></div>
+  </form>
+</section>
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"></section>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn" hidden>Undo</button></div>
@@ -183,12 +221,23 @@ const $=id=>document.getElementById(id);
 const guess=t=>{t=' '+t.toLowerCase()+' ';for(const c of CATS)for(const w of c.kw){if(new RegExp('[^a-z]'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(e?s)?[^a-z]').test(t))return c.k}return 'other'};
 const ago=ts=>{const d=(Date.now()-ts)/864e5;if(d<1/24)return 'just now';if(d<1)return Math.round(d*24)+'h ago';if(d<30)return Math.round(d)+'d ago';return new Date(ts).toLocaleDateString()};
 
-/* ---------- storage: this device first, synced across your devices through the site ---------- */
-const LS='wishbubbles.v1',LT='wishbubbles.tombs';
-let items={},tombs={};
-try{items=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){}
-try{tombs=JSON.parse(localStorage.getItem(LT)||'{}')||{}}catch(e){}
-const cache=()=>{try{localStorage.setItem(LS,JSON.stringify(items));localStorage.setItem(LT,JSON.stringify(tombs))}catch(e){}};
+/* ---------- storage: each account keeps its own list; this device keeps a copy for offline ---------- */
+let me=null,LS=null,LT=null,items={},tombs={};
+const readJ=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}};
+function useAccount(email){
+  me=email;LS='wishbubbles.u.'+email;LT='wishbubbles.ut.'+email;
+  items=readJ(LS);tombs=readJ(LT);
+  // lists saved on this device before accounts existed move into this account once
+  const oldI=readJ('wishbubbles.v1'),oldT=readJ('wishbubbles.tombs');
+  if(Object.keys(oldI).length||Object.keys(oldT).length){
+    for(const [id,it] of Object.entries(oldI))if(!items[id]||ver(it)>ver(items[id]))items[id]=it;
+    for(const [id,t] of Object.entries(oldT))if(!tombs[id]||t>tombs[id])tombs[id]=t;
+    try{localStorage.removeItem('wishbubbles.v1');localStorage.removeItem('wishbubbles.tombs')}catch(e){}
+  }
+  try{localStorage.setItem('wishbubbles.last',email)}catch(e){}
+  cache();$('acct').textContent=email[0].toUpperCase();$('acctEmail').textContent=email;$('acct').hidden=false;
+}
+const cache=()=>{if(!LS)return;try{localStorage.setItem(LS,JSON.stringify(items));localStorage.setItem(LT,JSON.stringify(tombs))}catch(e){}};
 const ver=i=>i?(i.u||i.at||0):0;
 function put(it){it={...it,u:Math.max(Date.now(),ver(items[it.id])+1)};delete tombs[it.id];items[it.id]=it;cache();render();soon()}
 function drop(id){const it=items[id];delete items[id];tombs[id]=Date.now();cache();render();soon();return it}
@@ -201,11 +250,12 @@ function mergeIn(d){
   cache();if(changed)render();
 }
 async function sync(){
+  if(!me)return;
   if(syncing){again=true;return}
   syncing=true;
   try{
     const r=await fetch('/api/items',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:Object.values(items),tombs})});
-    if(r.status===401){setSync('Signed out');location.replace('/');return}
+    if(r.status===401){syncing=false;signedOut();return}
     if(!r.ok)throw new Error(r.status);
     mergeIn(await r.json());setSync('Synced');
   }catch(e){setSync(navigator.onLine===false?'Offline — saved on this device':'Couldn’t sync — saved on this device')}
@@ -491,7 +541,64 @@ $('tbtn').addEventListener('click',()=>{if(undo)undo();undo=null;$('toast').clas
 chips();render();
 try{$('q').focus({preventScroll:true})}catch(e){}
 
-setSync('Syncing…');sync();
+/* ---------- accounts ---------- */
+let authMode='login';
+function showAuth(msg){
+  $('auth').hidden=false;document.body.classList.add('authing');
+  $('authErr').textContent=msg||'';setMode(authMode);
+  setTimeout(()=>{try{$('aEmail').focus()}catch(e){}},60);
+}
+function setMode(m){
+  authMode=m;const up=m==='signup';
+  $('tabIn').setAttribute('aria-selected',String(!up));$('tabUp').setAttribute('aria-selected',String(up));
+  $('aPw').autocomplete=up?'new-password':'current-password';
+  $('aGo').textContent=up?'Create account':'Log in';
+  $('aHint').hidden=!up;
+}
+function hideAuth(){$('auth').hidden=true;document.body.classList.remove('authing')}
+function signedOut(){
+  me=null;LS=LT=null;items={};tombs={};render();$('acct').hidden=true;$('acctMenu').hidden=true;
+  try{localStorage.removeItem('wishbubbles.last')}catch(e){}
+  showAuth('Please log in again.');
+}
+$('tabIn').addEventListener('click',()=>{setMode('login');$('authErr').textContent=''});
+$('tabUp').addEventListener('click',()=>{setMode('signup');$('authErr').textContent=''});
+$('authForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const email=$('aEmail').value.trim().toLowerCase(),password=$('aPw').value;
+  $('aGo').disabled=true;$('authErr').textContent='';
+  try{
+    const r=await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:authMode,email,password})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.user){$('authErr').textContent=d.error||'Something went wrong. Try again.';return}
+    $('aPw').value='';hideAuth();useAccount(d.user.email);render();setSync('Syncing…');sync();
+    toast(authMode==='signup'?'Welcome! Your list now syncs to your account':'Welcome back');
+  }catch(err){$('authErr').textContent='Can’t reach the server. Check your connection.'}
+  finally{$('aGo').disabled=false}
+});
+$('acct').addEventListener('click',e=>{e.stopPropagation();$('acctMenu').hidden=!$('acctMenu').hidden});
+document.addEventListener('click',e=>{if(!e.target.closest('#acctMenu'))$('acctMenu').hidden=true});
+$('logout').addEventListener('click',async()=>{
+  $('acctMenu').hidden=true;
+  try{await sync()}catch(e){}
+  try{await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})})}catch(e){}
+  const k1=LS,k2=LT;try{localStorage.removeItem(k1);localStorage.removeItem(k2)}catch(e){}
+  me=null;LS=LT=null;items={};tombs={};render();$('acct').hidden=true;
+  try{localStorage.removeItem('wishbubbles.last')}catch(e){}
+  authMode='login';showAuth('');
+});
+(async()=>{
+  setSync('Checking…');
+  try{
+    const r=await fetch('/api/auth',{credentials:'same-origin'});const d=await r.json();
+    if(d.user){useAccount(d.user.email);render();setSync('Syncing…');sync()}
+    else{let last=null;try{last=localStorage.getItem('wishbubbles.last')}catch(e){}if(last)try{localStorage.removeItem('wishbubbles.u.'+last);localStorage.removeItem('wishbubbles.ut.'+last);localStorage.removeItem('wishbubbles.last')}catch(e){}
+      setSync('');showAuth('')}
+  }catch(e){
+    let last=null;try{last=localStorage.getItem('wishbubbles.last')}catch(err){}
+    if(last){useAccount(last);render();setSync('Offline — saved on this device')}else showAuth('You’re offline. Connect to log in.');
+  }
+})();
 }
 </script>
 <script>{const u=new URLSearchParams(location.search),t=[u.get('title'),u.get('text'),u.get('url')].filter(Boolean).join(' ').trim();

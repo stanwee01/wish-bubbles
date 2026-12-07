@@ -1,7 +1,7 @@
 // Wish Bubbles offline support.
-// Pages: try the network first (so the password screen and new versions show), fall back to the cached app offline.
+// Pages: try the network first (so new versions show), fall back to the cached app offline.
 // Icons and fonts: serve from cache, refresh in the background. The /api sync calls are never cached.
-const C = 'wish-bubbles-v2';
+const C = 'wish-bubbles-v3';
 const SHELL = ['/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); self.skipWaiting(); });
@@ -19,8 +19,7 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(r => {
-        // only keep the real app page, never the password screen
-        if (r.ok && r.headers.get('x-wb-app') === '1') { const cp = r.clone(); caches.open(C).then(c => c.put('/', cp)); }
+        if (r.ok && u.pathname === '/' && (r.headers.get('content-type') || '').includes('text/html')) { const cp = r.clone(); caches.open(C).then(c => c.put('/', cp)); }
         return r;
       }).catch(() => caches.match('/'))
     );
