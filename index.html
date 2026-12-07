@@ -65,7 +65,7 @@ body.authing .top,body.authing .sky,body.authing .dock,body.authing .dz{visibili
 .auth .go:disabled{opacity:.6}
 .auth .err{color:#e5484d;font-weight:600;font-size:14px;min-height:20px;margin:6px 0 0}
 .auth small{display:block;color:var(--mute);font-size:12px;margin:-4px 0 10px;text-align:left;padding-left:12px}
-.auth small[hidden]{display:none}
+.auth small[hidden],.auth input[hidden]{display:none}
 form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 #q{flex:1;height:52px;border-radius:26px;border:2px solid var(--line);background:var(--bg2);padding:0 20px;font-size:17px}
 #q:focus{border-color:var(--acc);outline:none}
@@ -188,6 +188,7 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
     <h1 id="authT">Wish Bubbles</h1>
     <p>Your floating list of things to buy, on every device.</p>
     <div class="tabs" role="tablist"><button type="button" role="tab" id="tabIn" aria-selected="true">Log in</button><button type="button" role="tab" id="tabUp" aria-selected="false">Create account</button></div>
+    <input id="aName" type="text" name="name" autocomplete="given-name" placeholder="Your name" aria-label="Your name" maxlength="40" hidden>
     <input id="aEmail" type="email" name="email" autocomplete="email" inputmode="email" placeholder="Email" aria-label="Email" required>
     <input id="aPw" type="password" name="password" autocomplete="current-password" placeholder="Password" aria-label="Password" minlength="8" required>
     <small id="aHint" hidden>At least 8 characters.</small>
@@ -224,7 +225,7 @@ const ago=ts=>{const d=(Date.now()-ts)/864e5;if(d<1/24)return 'just now';if(d<1)
 /* ---------- storage: each account keeps its own list; this device keeps a copy for offline ---------- */
 let me=null,LS=null,LT=null,items={},tombs={};
 const readJ=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}};
-function useAccount(email){
+function useAccount(email,name){
   me=email;LS='wishbubbles.u.'+email;LT='wishbubbles.ut.'+email;
   items=readJ(LS);tombs=readJ(LT);
   // lists saved on this device before accounts existed move into this account once
@@ -235,7 +236,7 @@ function useAccount(email){
     try{localStorage.removeItem('wishbubbles.v1');localStorage.removeItem('wishbubbles.tombs')}catch(e){}
   }
   try{localStorage.setItem('wishbubbles.last',email)}catch(e){}
-  cache();$('acct').textContent=email[0].toUpperCase();$('acctEmail').textContent=email;$('acct').hidden=false;
+  cache();$('acct').textContent=(name||email)[0].toUpperCase();$('acctEmail').textContent=name?name+' · '+email:email;try{localStorage.setItem('wishbubbles.name',name||'')}catch(e){}$('acct').hidden=false;
 }
 const cache=()=>{if(!LS)return;try{localStorage.setItem(LS,JSON.stringify(items));localStorage.setItem(LT,JSON.stringify(tombs))}catch(e){}};
 const ver=i=>i?(i.u||i.at||0):0;
@@ -553,7 +554,7 @@ function setMode(m){
   $('tabIn').setAttribute('aria-selected',String(!up));$('tabUp').setAttribute('aria-selected',String(up));
   $('aPw').autocomplete=up?'new-password':'current-password';
   $('aGo').textContent=up?'Create account':'Log in';
-  $('aHint').hidden=!up;
+  $('aHint').hidden=!up;$('aName').hidden=!up;
 }
 function hideAuth(){$('auth').hidden=true;document.body.classList.remove('authing')}
 function signedOut(){
@@ -565,14 +566,14 @@ $('tabIn').addEventListener('click',()=>{setMode('login');$('authErr').textConte
 $('tabUp').addEventListener('click',()=>{setMode('signup');$('authErr').textContent=''});
 $('authForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  const email=$('aEmail').value.trim().toLowerCase(),password=$('aPw').value;
+  const email=$('aEmail').value.trim().toLowerCase(),password=$('aPw').value,name=$('aName').value.trim();
   $('aGo').disabled=true;$('authErr').textContent='';
   try{
-    const r=await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:authMode,email,password})});
+    const r=await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:authMode,email,password,name})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.user){$('authErr').textContent=d.error||'Something went wrong. Try again.';return}
-    $('aPw').value='';hideAuth();useAccount(d.user.email);render();setSync('Syncing…');sync();
-    toast(authMode==='signup'?'Welcome! Your list now syncs to your account':'Welcome back');
+    $('aPw').value='';hideAuth();useAccount(d.user.email,d.user.name);render();setSync('Syncing…');sync();
+    toast((authMode==='signup'?'Welcome, ':'Welcome back, ')+(d.user.name||'friend')+'!');
   }catch(err){$('authErr').textContent='Can’t reach the server. Check your connection.'}
   finally{$('aGo').disabled=false}
 });
@@ -591,12 +592,12 @@ $('logout').addEventListener('click',async()=>{
   setSync('Checking…');
   try{
     const r=await fetch('/api/auth',{credentials:'same-origin'});const d=await r.json();
-    if(d.user){useAccount(d.user.email);render();setSync('Syncing…');sync()}
+    if(d.user){useAccount(d.user.email,d.user.name);render();setSync('Syncing…');sync()}
     else{let last=null;try{last=localStorage.getItem('wishbubbles.last')}catch(e){}if(last)try{localStorage.removeItem('wishbubbles.u.'+last);localStorage.removeItem('wishbubbles.ut.'+last);localStorage.removeItem('wishbubbles.last')}catch(e){}
       setSync('');showAuth('')}
   }catch(e){
     let last=null;try{last=localStorage.getItem('wishbubbles.last')}catch(err){}
-    if(last){useAccount(last);render();setSync('Offline — saved on this device')}else showAuth('You’re offline. Connect to log in.');
+    if(last){let nm='';try{nm=localStorage.getItem('wishbubbles.name')||''}catch(err){}useAccount(last,nm);render();setSync('Offline — saved on this device')}else showAuth('You’re offline. Connect to log in.');
   }
 })();
 }

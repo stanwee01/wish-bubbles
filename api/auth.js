@@ -9,7 +9,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 export async function GET(request) {
   try {
     const u = await currentUser(request);
-    return u ? json({ user: { email: u.email } }) : json({ user: null });
+    return u ? json({ user: { email: u.email, name: u.name || '' } }) : json({ user: null });
   } catch (e) { return json({ error: 'Accounts are not available right now.' }, 503); }
 }
 
@@ -33,19 +33,20 @@ export async function POST(request) {
 
     if (action === 'signup') {
       const first = (await sql`SELECT count(*)::int AS n FROM wb_users`)[0].n === 0;
+      const name = String(body.name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
       const hash = await hashPassword(pw);
-      const rows = await sql`INSERT INTO wb_users (email, pw_hash) VALUES (${email}, ${hash}) ON CONFLICT (email) DO NOTHING RETURNING id`;
+      const rows = await sql`INSERT INTO wb_users (email, pw_hash, name) VALUES (${email}, ${hash}, ${name || null}) ON CONFLICT (email) DO NOTHING RETURNING id`;
       if (!rows.length) return json({ error: 'That email already has an account. Log in instead.' }, 409);
       const id = rows[0].id;
       if (first) await importOldList(id);   // the very first account inherits the old shared list
-      return json({ user: { email } }, 200, { 'Set-Cookie': await startSession(id) });
+      return json({ user: { email, name } }, 200, { 'Set-Cookie': await startSession(id) });
     }
 
     if (action === 'login') {
       const key = sha('login:' + email);
       const f = (await sql`SELECT n, first_at FROM wb_login_fails WHERE key = ${key} AND first_at > now() - interval '15 minutes'`)[0];
       if (f && f.n >= 8) return json({ error: 'Too many tries. Wait 15 minutes and try again.' }, 429);
-      const u = (await sql`SELECT id, pw_hash FROM wb_users WHERE email = ${email}`)[0];
+      const u = (await sql`SELECT id, pw_hash, name FROM wb_users WHERE email = ${email}`)[0];
       if (!u || !(await checkPassword(pw, u.pw_hash))) {
         await sql`INSERT INTO wb_login_fails (key, n, first_at) VALUES (${key}, 1, now())
                   ON CONFLICT (key) DO UPDATE SET
@@ -55,7 +56,7 @@ export async function POST(request) {
         return json({ error: 'Wrong email or password.' }, 401);
       }
       await sql`DELETE FROM wb_login_fails WHERE key = ${key}`;
-      return json({ user: { email } }, 200, { 'Set-Cookie': await startSession(u.id) });
+      return json({ user: { email, name: u.name || '' } }, 200, { 'Set-Cookie': await startSession(u.id) });
     }
     return json({ error: 'Unknown action' }, 400);
   } catch (e) {
