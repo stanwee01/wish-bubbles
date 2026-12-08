@@ -177,6 +177,8 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 .tg input:checked{background:#2fbf71}.tg input:checked::after{transform:translateX(18px)}
 .tg small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .set .note{font-size:12px;color:var(--mute);margin:8px 0 0}
+.csel{width:100%;min-height:48px;border-radius:24px;border:2px solid var(--line);background:var(--bg);padding:0 16px;font-size:16px;font-weight:700}
+#countryNote:empty{display:none}
 .set .links a{color:var(--ink);font-weight:700;font-size:14px;display:inline-flex;min-height:40px;align-items:center}
 .set .danger{min-height:44px;border-radius:22px;border:1.5px solid #e5484d;background:none;color:#e5484d;font-weight:700;padding:0 16px}
 .set button.danger#delGo{background:#e5484d;color:#fff}
@@ -233,6 +235,9 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
     <button type="button" data-sz="m" aria-pressed="true"><span class="demo" style="width:54px;height:54px;font-size:12px">🔋<br>Aa</span>Medium</button>
     <button type="button" data-sz="l" aria-pressed="false"><span class="demo" style="width:64px;height:64px;font-size:15px">🔋<br>Aa</span>Large</button>
   </div>
+  <h3>Country</h3>
+  <select id="country" class="csel" aria-label="Country for shop links"></select>
+  <p class="note" id="countryNote"></p>
   <h3>Search on</h3>
   <div id="shopList"></div>
   <p class="note">These buttons show when you open an item. Saved on this device.</p>
@@ -344,10 +349,54 @@ $('f').addEventListener('submit',e=>{
 
 /* ---------- settings (saved on this device) ---------- */
 const SZ={s:{k:.8},m:{k:1},l:{k:1.2}};
-let prefs={size:'m',shops:['shopee','lazada']};
-try{const p=JSON.parse(localStorage.getItem('wishbubbles.prefs')||'null');if(p){if(SZ[p.size])prefs.size=p.size;if(Array.isArray(p.shops))prefs.shops=p.shops.filter(k=>['shopee','lazada','amazon'].includes(k))}}catch(e){}
+/* Shop sites by country. Shopee and Lazada only run in some countries; Amazon falls back to amazon.com. */
+const REG={
+  PH:{n:'Philippines',shopee:'shopee.ph',lazada:'www.lazada.com.ph',amazon:'www.amazon.com'},
+  SG:{n:'Singapore',shopee:'shopee.sg',lazada:'www.lazada.sg',amazon:'www.amazon.sg'},
+  MY:{n:'Malaysia',shopee:'shopee.com.my',lazada:'www.lazada.com.my',amazon:'www.amazon.com'},
+  ID:{n:'Indonesia',shopee:'shopee.co.id',lazada:'www.lazada.co.id',amazon:'www.amazon.com'},
+  TH:{n:'Thailand',shopee:'shopee.co.th',lazada:'www.lazada.co.th',amazon:'www.amazon.com'},
+  VN:{n:'Vietnam',shopee:'shopee.vn',lazada:'www.lazada.vn',amazon:'www.amazon.com'},
+  TW:{n:'Taiwan',shopee:'shopee.tw',amazon:'www.amazon.com'},
+  BR:{n:'Brazil',shopee:'shopee.com.br',amazon:'www.amazon.com.br'},
+  JP:{n:'Japan',amazon:'www.amazon.co.jp'},
+  AU:{n:'Australia',amazon:'www.amazon.com.au'},
+  IN:{n:'India',amazon:'www.amazon.in'},
+  AE:{n:'United Arab Emirates',amazon:'www.amazon.ae'},
+  SA:{n:'Saudi Arabia',amazon:'www.amazon.sa'},
+  GB:{n:'United Kingdom',amazon:'www.amazon.co.uk'},
+  IE:{n:'Ireland',amazon:'www.amazon.co.uk'},
+  DE:{n:'Germany',amazon:'www.amazon.de'},
+  FR:{n:'France',amazon:'www.amazon.fr'},
+  IT:{n:'Italy',amazon:'www.amazon.it'},
+  ES:{n:'Spain',amazon:'www.amazon.es'},
+  NL:{n:'Netherlands',amazon:'www.amazon.nl'},
+  CA:{n:'Canada',amazon:'www.amazon.ca'},
+  MX:{n:'Mexico',amazon:'www.amazon.com.mx'},
+  US:{n:'United States',amazon:'www.amazon.com'},
+  XX:{n:'Other country',amazon:'www.amazon.com'}
+};
+// The phone's time zone is the most reliable clue (many phones use English (US) as their language anywhere).
+const TZ={'Asia/Manila':'PH','Asia/Singapore':'SG','Asia/Kuala_Lumpur':'MY','Asia/Kuching':'MY','Asia/Jakarta':'ID','Asia/Makassar':'ID','Asia/Jayapura':'ID','Asia/Pontianak':'ID',
+  'Asia/Bangkok':'TH','Asia/Ho_Chi_Minh':'VN','Asia/Saigon':'VN','Asia/Taipei':'TW','Asia/Tokyo':'JP','Asia/Kolkata':'IN','Asia/Calcutta':'IN','Asia/Dubai':'AE','Asia/Riyadh':'SA',
+  'Europe/London':'GB','Europe/Dublin':'IE','Europe/Berlin':'DE','Europe/Paris':'FR','Europe/Rome':'IT','Europe/Madrid':'ES','Europe/Amsterdam':'NL','America/Sao_Paulo':'BR','America/Mexico_City':'MX',
+  'America/Toronto':'CA','America/Vancouver':'CA','America/New_York':'US','America/Chicago':'US','America/Denver':'US','America/Los_Angeles':'US','America/Phoenix':'US','America/Anchorage':'US','Pacific/Honolulu':'US'};
+function phoneRegion(){
+  try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';if(TZ[z])return TZ[z];if(z.startsWith('Australia/'))return 'AU'}catch(e){}
+  try{for(const l of (navigator.languages||[navigator.language])){const m=String(l).match(/[-_]([A-Za-z]{2})\b/);if(m&&REG[m[1].toUpperCase()]&&m[1].toUpperCase()!=='US')return m[1].toUpperCase()}}catch(e){}
+  return 'XX';
+}
+let prefs={size:'m',country:'auto',shops:null};
+try{const p=JSON.parse(localStorage.getItem('wishbubbles.prefs')||'null');if(p){if(SZ[p.size])prefs.size=p.size;if(p.country==='auto'||REG[p.country])prefs.country=p.country;if(Array.isArray(p.shops))prefs.shops=p.shops.filter(k=>['shopee','lazada','amazon'].includes(k))}}catch(e){}
+const regionCode=()=>prefs.country==='auto'?phoneRegion():prefs.country;
+const region=()=>REG[regionCode()]||REG.XX;
 const savePrefs=()=>{try{localStorage.setItem('wishbubbles.prefs',JSON.stringify(prefs))}catch(e){}};
-const myShops=()=>SHOPS.filter(x=>prefs.shops.includes(x.k));
+const availShops=()=>SHOPS.filter(x=>region()[x.k]);
+function chosenShops(){                       // the user's picks, or sensible defaults for their country
+  if(prefs.shops)return prefs.shops;
+  const r=region();return r.shopee||r.lazada?['shopee','lazada']:['amazon'];
+}
+const myShops=()=>availShops().filter(x=>chosenShops().includes(x.k));
 function applySize(){document.documentElement.classList.remove('sz-s','sz-m','sz-l');document.documentElement.classList.add('sz-'+prefs.size)}
 applySize();
 
@@ -552,9 +601,9 @@ const PICK=['🛍️','📦','🔌','🔋','📱','💻','🎧','🧵','🎨','�
 /* ---------- item sheet ---------- */
 let cur=null,lastFocus=null;
 const SHOPS=[
-  {k:'shopee',n:'Shopee',u:t=>'https://shopee.ph/search?keyword='+encodeURIComponent(t)},
-  {k:'lazada',n:'Lazada',u:t=>'https://www.lazada.com.ph/catalog/?q='+encodeURIComponent(t)},
-  {k:'amazon',n:'Amazon',sub:'amazon.com, ships to the Philippines',u:t=>'https://www.amazon.com/s?k='+encodeURIComponent(t)}
+  {k:'shopee',n:'Shopee',u:t=>'https://'+region().shopee+'/search?keyword='+encodeURIComponent(t)},
+  {k:'lazada',n:'Lazada',u:t=>'https://'+region().lazada+'/catalog/?q='+encodeURIComponent(t)},
+  {k:'amazon',n:'Amazon',u:t=>'https://'+region().amazon+'/s?k='+encodeURIComponent(t)}
 ];
 function drawSheet(){
   const i=items[cur];if(!i){closeSheet();return}
@@ -640,7 +689,13 @@ $('acct').addEventListener('click',e=>{e.stopPropagation();$('acctMenu').hidden=
 document.addEventListener('click',e=>{if(!e.target.closest('#acctMenu'))$('acctMenu').hidden=true});
 function drawSettings(){
   for(const b of $('sizeSeg').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.sz===prefs.size));
-  $('shopList').innerHTML=SHOPS.map(x=>'<label class="tg"><span>'+x.n+(x.sub?'<small>'+x.sub+'</small>':'')+'</span><input type="checkbox" data-shop="'+x.k+'"'+(prefs.shops.includes(x.k)?' checked':'')+'></label>').join('');
+  const auto=REG[phoneRegion()]||REG.XX;
+  $('country').innerHTML='<option value="auto">Automatic ('+esc(auto.n)+')</option>'+Object.entries(REG).filter(([k])=>k!=='XX').sort((a,b)=>a[1].n.localeCompare(b[1].n)).map(([k,v])=>'<option value="'+k+'">'+esc(v.n)+'</option>').join('')+'<option value="XX">Other country</option>';
+  $('country').value=prefs.country;
+  const r=region(),miss=SHOPS.filter(x=>!r[x.k]).map(x=>x.n);
+  $('countryNote').textContent=(prefs.country==='auto'?'Picked from your phone’s time zone. ':'')+(miss.length?miss.join(' and ')+(miss.length>1?' aren’t':' isn’t')+' available '+(r===REG.XX?'in your country':'in '+(['US','GB','AE','NL','PH'].some(k=>REG[k]===r)?'the ':'')+r.n)+'.':'');
+  const on=chosenShops();
+  $('shopList').innerHTML=availShops().map(x=>'<label class="tg"><span>'+x.n+'<small>'+esc(r[x.k].replace(/^www\./,''))+'</small></span><input type="checkbox" data-shop="'+x.k+'"'+(on.includes(x.k)?' checked':'')+'></label>').join('');
 }
 function openSettings(){$('acctMenu').hidden=true;if(cur)closeSheet();drawSettings();$('settings').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('setClose').focus(),50)}
 function closeSettings(){$('settings').classList.remove('on');if(!cur)$('scrim').classList.remove('on')}
@@ -666,7 +721,8 @@ $('scrim').addEventListener('click',closeSettings);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('settings').classList.contains('on'))closeSettings()});
 $('sizeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b)return;prefs.size=b.dataset.sz;savePrefs();applySize();drawSettings();render()});
 $('shopList').addEventListener('change',e=>{const c=e.target.closest('[data-shop]');if(!c)return;
-  prefs.shops=SHOPS.map(x=>x.k).filter(k=>k===c.dataset.shop?c.checked:prefs.shops.includes(k));savePrefs()});
+  const on=chosenShops();prefs.shops=SHOPS.map(x=>x.k).filter(k=>k===c.dataset.shop?c.checked:on.includes(k));savePrefs()});
+$('country').addEventListener('change',e=>{prefs.country=e.target.value;savePrefs();drawSettings()});
 $('logout').addEventListener('click',async()=>{
   $('acctMenu').hidden=true;
   try{await sync()}catch(e){}
