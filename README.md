@@ -9,3 +9,9 @@ Jot down things you might need, see them as floating balloons, and search them o
 - On Android Chrome: menu ▸ **Add to Home screen** to install it like an app (you can then Share text to it).
 
 Deploy: import this repo in Vercel (no build settings needed — Framework Preset: Other).
+
+## Password reset emails
+`lib/mail.js` sends reset links through Gmail. In Vercel ▸ Settings ▸ Environment Variables add:
+- `GMAIL_USER` = the Gmail address that sends the emails
+- `GMAIL_APP_PASSWORD` = a Google app password for that account (myaccount.google.com/apppasswords)
+Then redeploy. Until they're set, "Forgot password?" explains that email reset isn't switched on yet.

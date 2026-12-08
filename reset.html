@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Set a new password · Wish Bubbles</title>
+<meta name="theme-color" content="#ffeadb">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffeadb,#1d1420);--card:light-dark(#fff6ef,#2a1e2e);--ink:light-dark(#2b1d24,#f7ece6);--mute:light-dark(#7a6570,#b9a8b2);--line:light-dark(#f0d2bf,#3d2e42);--acc:#ff5d73}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;display:grid;place-items:center;padding:24px 16px}
+main{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:28px 22px;text-align:center}
+img{width:80px;height:80px;border-radius:22px;display:block;margin:0 auto 12px}
+h1{font:600 26px/1.1 Fredoka,Nunito,sans-serif;margin:0 0 6px}
+p{margin:0 0 16px;color:var(--mute);font-size:14px}
+input{width:100%;height:52px;border-radius:26px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 20px;font-size:17px;margin-bottom:10px}
+input:focus{outline:none;border-color:var(--acc)}
+button,.btn{display:block;width:100%;height:52px;line-height:52px;border:0;border-radius:26px;background:var(--acc);color:#fff;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.6}
+.err{color:#e5484d;font-weight:700;font-size:14px;min-height:20px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <img src="/icon-192.png" alt="">
+  <div id="formView">
+    <h1>Set a new password</h1>
+    <p>Choose a new password for your Wish Bubbles account. You’ll be signed out on your other devices.</p>
+    <form id="f" novalidate>
+      <input id="pw" type="password" autocomplete="new-password" placeholder="New password (8+ characters)" aria-label="New password">
+      <input id="pw2" type="password" autocomplete="new-password" placeholder="Type it again" aria-label="Type the new password again">
+      <button id="go">Save new password</button>
+      <div class="err" id="msg" role="alert"></div>
+    </form>
+  </div>
+  <div id="doneView" hidden>
+    <h1>Password changed</h1>
+    <p>You’re signed in. Use your new password next time.</p>
+    <a class="btn" href="/">Open Wish Bubbles</a>
+  </div>
+  <div id="badView" hidden>
+    <h1>Link not valid</h1>
+    <p>This reset link is missing or broken. Open Wish Bubbles, tap “Forgot password?” and ask for a new one.</p>
+    <a class="btn" href="/">Open Wish Bubbles</a>
+  </div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const token=(location.hash||'').slice(1);
+if(token)history.replaceState(null,'','/reset');   // keep the token out of history
+if(!/^[a-f0-9]{64}$/.test(token)){$('formView').hidden=true;$('badView').hidden=false}
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const pw=$('pw').value,pw2=$('pw2').value;
+  if(pw.length<8){$('msg').textContent='Use at least 8 characters.';return}
+  if(pw!==pw2){$('msg').textContent='The two passwords don’t match.';return}
+  $('go').disabled=true;$('msg').textContent='';
+  try{
+    const r=await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset',token,password:pw})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){$('msg').textContent=d.error||'Something went wrong. Try again.';$('go').disabled=false;return}
+    $('formView').hidden=true;$('doneView').hidden=false;
+  }catch(err){$('msg').textContent='Can’t reach the server. Check your connection.';$('go').disabled=false}
+});
+}
+</script>
+</body>
+</html>

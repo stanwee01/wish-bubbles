@@ -64,6 +64,10 @@ body.authing .top,body.authing .sky,body.authing .dock,body.authing .dz{visibili
 .auth .go{width:100%;height:52px;border:0;border-radius:26px;background:var(--acc);color:#fff;font-size:16px;font-weight:700;margin-top:4px}
 .auth .go:disabled{opacity:.6}
 .auth .err{color:#e5484d;font-weight:600;font-size:14px;min-height:20px;margin:6px 0 0}
+.auth .err.ok{color:#2a9d5c}
+.auth .linkb{background:none;border:0;color:var(--ink);font-weight:700;font-size:14px;min-height:40px;padding:0 8px;text-decoration:underline;cursor:pointer}
+.auth .linkb[hidden],.auth .ftxt[hidden],.tabs[hidden]{display:none}
+.auth .ftxt{font-size:14px;margin:0 0 12px;color:var(--mute)}
 .auth small{display:block;color:var(--mute);font-size:12px;margin:-4px 0 10px;text-align:left;padding-left:12px}
 .auth small[hidden],.auth input[hidden]{display:none}
 form{display:flex;gap:8px;max-width:900px;margin:0 auto}
@@ -179,6 +183,14 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 .set .note{font-size:12px;color:var(--mute);margin:8px 0 0}
 .csel{width:100%;min-height:48px;border-radius:24px;border:2px solid var(--line);background:var(--bg);padding:0 16px;font-size:16px;font-weight:700}
 #countryNote:empty{display:none}
+.namebox{display:block}
+.namebox label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.namebox .row{display:flex;gap:8px}
+.namebox input{flex:1;min-width:0;height:48px;border-radius:24px;border:2px solid var(--line);background:var(--bg);padding:0 16px;font-size:16px}
+.namebox input:focus{outline:none;border-color:var(--acc)}
+.namebox button{flex:none;min-height:48px;border-radius:24px;border:0;background:var(--acc);color:#fff;font-weight:700;padding:0 18px}
+.namebox button:disabled{opacity:.5}
+.set .ver{font-size:12px;color:var(--mute);text-align:center;margin:22px 0 4px}
 .set .links a{color:var(--ink);font-weight:700;font-size:14px;display:inline-flex;min-height:40px;align-items:center}
 .set .danger{min-height:44px;border-radius:22px;border:1.5px solid #e5484d;background:none;color:#e5484d;font-weight:700;padding:0 16px}
 .set button.danger#delGo{background:#e5484d;color:#fff}
@@ -219,8 +231,11 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
     <input id="aEmail" type="email" name="email" autocomplete="email" inputmode="email" placeholder="Email" aria-label="Email" required>
     <input id="aPw" type="password" name="password" autocomplete="current-password" placeholder="Password" aria-label="Password" minlength="8" required>
     <small id="aHint" hidden>At least 8 characters.</small>
+    <p id="aForgotTxt" class="ftxt" hidden>Enter your account’s email and we’ll send you a link to set a new password.</p>
     <button class="go" id="aGo">Log in</button>
     <div class="err" id="authErr" role="alert"></div>
+    <button type="button" class="linkb" id="aForgot">Forgot password?</button>
+    <button type="button" class="linkb" id="aBack" hidden>← Back to log in</button>
     <p style="margin:12px 0 0;font-size:12px"><a href="/privacy" style="color:var(--mute)">Privacy policy</a> · <a href="/delete-account" style="color:var(--mute)">Delete an account</a></p>
   </form>
 </section>
@@ -242,6 +257,12 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
   <div id="shopList"></div>
   <p class="note">These buttons show when you open an item. Saved on this device.</p>
   <h3>Account</h3>
+  <form class="namebox" id="nameBox" novalidate>
+    <label for="nameIn">Display name</label>
+    <div class="row"><input id="nameIn" type="text" maxlength="40" autocomplete="given-name" placeholder="Your name"><button id="nameGo">Save</button></div>
+    <small id="nameMsg" class="note"></small>
+  </form>
+  <p class="note" id="acctLine"></p>
   <div class="links"><a href="/privacy" target="_blank" rel="noopener">Privacy policy ↗</a></div>
   <button type="button" class="danger" id="delStart">Delete my account</button>
   <form class="delbox" id="delBox" hidden novalidate>
@@ -250,6 +271,7 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
     <div class="row"><button type="button" id="delCancel">Cancel</button><button class="danger" id="delGo">Delete forever</button></div>
     <div class="err" id="delErr" role="alert"></div>
   </form>
+  <p class="ver" id="verLine"></p>
 </section>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn" hidden>Undo</button></div>
 
@@ -276,10 +298,11 @@ const guess=t=>{t=' '+t.toLowerCase()+' ';for(const c of CATS)for(const w of c.k
 const ago=ts=>{const d=(Date.now()-ts)/864e5;if(d<1/24)return 'just now';if(d<1)return Math.round(d*24)+'h ago';if(d<30)return Math.round(d)+'d ago';return new Date(ts).toLocaleDateString()};
 
 /* ---------- storage: each account keeps its own list; this device keeps a copy for offline ---------- */
-let me=null,LS=null,LT=null,items={},tombs={};
+const APP_VERSION='1.2.0';   // bump when the web app changes
+let me=null,myName='',LS=null,LT=null,items={},tombs={};
 const readJ=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}};
 function useAccount(email,name){
-  me=email;LS='wishbubbles.u.'+email;LT='wishbubbles.ut.'+email;
+  me=email;myName=name||'';LS='wishbubbles.u.'+email;LT='wishbubbles.ut.'+email;
   items=readJ(LS);tombs=readJ(LT);
   // lists saved on this device before accounts existed move into this account once
   const oldI=readJ('wishbubbles.v1'),oldT=readJ('wishbubbles.tombs');
@@ -658,11 +681,13 @@ function showAuth(msg){
   setTimeout(()=>{try{$('aEmail').focus()}catch(e){}},60);
 }
 function setMode(m){
-  authMode=m;const up=m==='signup';
-  $('tabIn').setAttribute('aria-selected',String(!up));$('tabUp').setAttribute('aria-selected',String(up));
+  authMode=m;const up=m==='signup',fg=m==='forgot';
+  $('tabIn').setAttribute('aria-selected',String(m==='login'));$('tabUp').setAttribute('aria-selected',String(up));
+  document.querySelector('.auth .tabs').hidden=fg;
   $('aPw').autocomplete=up?'new-password':'current-password';
-  $('aGo').textContent=up?'Create account':'Log in';
-  $('aHint').hidden=!up;$('aName').hidden=!up;
+  $('aGo').textContent=up?'Create account':fg?'Send reset link':'Log in';
+  $('aHint').hidden=!up;$('aName').hidden=!up;$('aPw').hidden=fg;$('aForgotTxt').hidden=!fg;
+  $('aForgot').hidden=m!=='login';$('aBack').hidden=!fg;$('authErr').classList.remove('ok');
 }
 function hideAuth(){$('auth').hidden=true;document.body.classList.remove('authing')}
 function signedOut(){
@@ -672,11 +697,19 @@ function signedOut(){
 }
 $('tabIn').addEventListener('click',()=>{setMode('login');$('authErr').textContent=''});
 $('tabUp').addEventListener('click',()=>{setMode('signup');$('authErr').textContent=''});
+$('aForgot').addEventListener('click',()=>{setMode('forgot');$('authErr').textContent='';$('aEmail').focus()});
+$('aBack').addEventListener('click',()=>{setMode('login');$('authErr').textContent=''});
 $('authForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const email=$('aEmail').value.trim().toLowerCase(),password=$('aPw').value,name=$('aName').value.trim();
-  $('aGo').disabled=true;$('authErr').textContent='';
+  $('aGo').disabled=true;$('authErr').textContent='';$('authErr').classList.remove('ok');
   try{
+    if(authMode==='forgot'){
+      const r=await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'forgot',email})});
+      const d=await r.json().catch(()=>({}));
+      $('authErr').textContent=r.ok?(d.message||'Check your inbox for a reset link.'):(d.error||'Something went wrong. Try again.');
+      $('authErr').classList.toggle('ok',r.ok);return;
+    }
     const r=await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:authMode,email,password,name})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.user){$('authErr').textContent=d.error||'Something went wrong. Try again.';return}
@@ -687,7 +720,13 @@ $('authForm').addEventListener('submit',async e=>{
 });
 $('acct').addEventListener('click',e=>{e.stopPropagation();$('acctMenu').hidden=!$('acctMenu').hidden});
 document.addEventListener('click',e=>{if(!e.target.closest('#acctMenu'))$('acctMenu').hidden=true});
+function appVersions(){
+  const m=navigator.userAgent.match(/WishBubblesAndroid\/([\w.]+)/);
+  return 'Wish Bubbles '+APP_VERSION+(m?' · Android app '+m[1]:'');
+}
 function drawSettings(){
+  $('verLine').textContent=appVersions();
+  $('nameIn').value=myName;$('nameMsg').textContent='';$('acctLine').textContent=me?'Signed in as '+me:'';
   for(const b of $('sizeSeg').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.sz===prefs.size));
   const auto=REG[phoneRegion()]||REG.XX;
   $('country').innerHTML='<option value="auto">Automatic ('+esc(auto.n)+')</option>'+Object.entries(REG).filter(([k])=>k!=='XX').sort((a,b)=>a[1].n.localeCompare(b[1].n)).map(([k,v])=>'<option value="'+k+'">'+esc(v.n)+'</option>').join('')+'<option value="XX">Other country</option>';
@@ -700,6 +739,19 @@ function drawSettings(){
 function openSettings(){$('acctMenu').hidden=true;if(cur)closeSheet();drawSettings();$('settings').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('setClose').focus(),50)}
 function closeSettings(){$('settings').classList.remove('on');if(!cur)$('scrim').classList.remove('on')}
 $('openSettings').addEventListener('click',openSettings);
+$('nameBox').addEventListener('submit',async e=>{
+  e.preventDefault();const name=$('nameIn').value.trim().replace(/\s+/g,' ');
+  if(name===myName){$('nameMsg').textContent='No changes to save.';return}
+  $('nameGo').disabled=true;$('nameMsg').textContent='Saving…';
+  try{
+    const r=await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'rename',name})});
+    const d=await r.json().catch(()=>({}));
+    if(r.status===401){$('nameMsg').textContent='Please log in again.';return}
+    if(!r.ok||!d.user){$('nameMsg').textContent=d.error||'Couldn’t save. Try again.';return}
+    useAccount(d.user.email,d.user.name);$('nameMsg').textContent='Saved.';toast(d.user.name?'Hi '+d.user.name+'!':'Name removed');
+  }catch(err){$('nameMsg').textContent='Can’t reach the server. Check your connection.'}
+  finally{$('nameGo').disabled=false}
+});
 $('delStart').addEventListener('click',()=>{$('delBox').hidden=false;$('delStart').hidden=true;$('delErr').textContent='';setTimeout(()=>$('delPw').focus(),50)});
 $('delCancel').addEventListener('click',()=>{$('delBox').hidden=true;$('delStart').hidden=false;$('delPw').value=''});
 $('delBox').addEventListener('submit',async e=>{
