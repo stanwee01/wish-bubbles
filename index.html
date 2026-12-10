@@ -298,7 +298,7 @@ const guess=t=>{t=' '+t.toLowerCase()+' ';for(const c of CATS)for(const w of c.k
 const ago=ts=>{const d=(Date.now()-ts)/864e5;if(d<1/24)return 'just now';if(d<1)return Math.round(d*24)+'h ago';if(d<30)return Math.round(d)+'d ago';return new Date(ts).toLocaleDateString()};
 
 /* ---------- storage: each account keeps its own list; this device keeps a copy for offline ---------- */
-const APP_VERSION='1.2.0';   // bump when the web app changes
+const APP_VERSION='1.2.1';   // bump when the web app changes
 let me=null,myName='',LS=null,LT=null,items={},tombs={};
 const readJ=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}};
 function useAccount(email,name){
@@ -785,15 +785,17 @@ $('logout').addEventListener('click',async()=>{
   authMode='login';showAuth('');
 });
 (async()=>{
-  setSync('Checking…');
+  // show the list saved on this device right away; check the sign-in and sync in the background
+  let last0=null,nm0='';try{last0=localStorage.getItem('wishbubbles.last');nm0=localStorage.getItem('wishbubbles.name')||''}catch(e){}
+  if(last0){useAccount(last0,nm0);render();setSync('Syncing…')}else setSync('Checking…');
   try{
     const r=await fetch('/api/auth',{credentials:'same-origin'});const d=await r.json();
-    if(d.user){useAccount(d.user.email,d.user.name);render();setSync('Syncing…');sync()}
+    if(d.user){if(d.user.email!==me||(d.user.name||'')!==myName){useAccount(d.user.email,d.user.name);render()}setSync('Syncing…');sync()}
     else{let last=null;try{last=localStorage.getItem('wishbubbles.last')}catch(e){}if(last)try{localStorage.removeItem('wishbubbles.u.'+last);localStorage.removeItem('wishbubbles.ut.'+last);localStorage.removeItem('wishbubbles.last')}catch(e){}
       setSync('');showAuth('')}
   }catch(e){
     let last=null;try{last=localStorage.getItem('wishbubbles.last')}catch(err){}
-    if(last){let nm='';try{nm=localStorage.getItem('wishbubbles.name')||''}catch(err){}useAccount(last,nm);render();setSync('Offline — saved on this device')}else showAuth('You’re offline. Connect to log in.');
+    if(last){if(last!==me){let nm='';try{nm=localStorage.getItem('wishbubbles.name')||''}catch(err){}useAccount(last,nm);render()}setSync('Offline — saved on this device')}else showAuth('You’re offline. Connect to log in.');
   }
 })();
 }
