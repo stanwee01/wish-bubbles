@@ -2,7 +2,8 @@ import { sql, ensureSchema } from '../lib/db.js';
 import { currentUser, json } from '../lib/session.js';
 
 // Each signed-in person has their own list. Devices send what they have;
-// the newest change per item wins, and deletions are kept as dated markers.
+// the newest change per item wins, and deletions are kept for 30 days as
+// empty dated markers (id + time only) so other devices remove them too.
 const num = v => (typeof v === 'number' && isFinite(v) ? Math.round(v) : 0);
 function clean(it) {
   if (!it || typeof it.id !== 'string' || !/^[\w-]{1,48}$/.test(it.id) || typeof it.text !== 'string') return null;
@@ -48,10 +49,12 @@ export async function POST(request) {
         SELECT ${u.id}, x.id, x.data::jsonb, x.deleted, x.u
         FROM unnest(${ids}::text[], ${datas}::text[], ${dels}::bool[], ${us}::bigint[]) AS x(id, data, deleted, u)
         ON CONFLICT (user_id, id) DO UPDATE
-          SET data = COALESCE(EXCLUDED.data, wb_items.data), deleted = EXCLUDED.deleted, u = EXCLUDED.u
+          SET data = CASE WHEN EXCLUDED.deleted THEN NULL ELSE COALESCE(EXCLUDED.data, wb_items.data) END, deleted = EXCLUDED.deleted, u = EXCLUDED.u
           WHERE EXCLUDED.u > wb_items.u`;
     }
-    await sql`DELETE FROM wb_items WHERE user_id = ${u.id} AND deleted AND u < ${Date.now() - 90 * 864e5}`;
+    // a deleted item keeps only its id and time (so other devices don't bring it back), never its text
+    await sql`UPDATE wb_items SET data = NULL WHERE user_id = ${u.id} AND deleted AND data IS NOT NULL`;
+    await sql`DELETE FROM wb_items WHERE user_id = ${u.id} AND deleted AND u < ${Date.now() - 30 * 864e5}`;
     return json(await listFor(u.id));
   } catch (e) { console.error(e); return json({ error: 'storage unavailable' }, 503); }
 }
