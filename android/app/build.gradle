@@ -31,5 +31,16 @@ android {
         }
     }
     lint { abortOnError false; checkReleaseBuilds false }
+    // The web app's files (index.html, icons, pages) are copied in at build time and ship inside the app.
+    sourceSets { main { assets.srcDirs += [layout.buildDirectory.dir('generated/webapp').get().asFile] } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+
+tasks.register('copyWebApp', Copy) {
+    from(rootProject.file('..')) {
+        include 'index.html', 'privacy.html', 'delete-account.html', 'reset.html', 'manifest.webmanifest',
+                'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'
+    }
+    into layout.buildDirectory.dir('generated/webapp/www')
+}
+tasks.named('preBuild') { dependsOn 'copyWebApp' }

@@ -181,6 +181,7 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 .tg input:checked{background:#2fbf71}.tg input:checked::after{transform:translateX(18px)}
 .tg small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .set .note{font-size:12px;color:var(--mute);margin:8px 0 0}
+.set .row2{display:flex;gap:8px;margin-top:8px}.set .row2 .csel{flex:1;min-width:0}
 .csel{width:100%;min-height:48px;border-radius:24px;border:2px solid var(--line);background:var(--bg);padding:0 16px;font-size:16px;font-weight:700}
 #countryNote:empty{display:none}
 .namebox{display:block}
@@ -256,6 +257,16 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
   <h3>Search on</h3>
   <div id="shopList"></div>
   <p class="note">These buttons show when you open an item. Saved on this device.</p>
+  <div id="phoneSet" hidden>
+  <h3>Phone</h3>
+  <label class="tg"><span>Vibration<small>A little buzz when you add, pop or finish a wish</small></span><input type="checkbox" id="vibOn"></label>
+  <label class="tg"><span>Reminders<small>A gentle nudge about wishes still floating</small></span><input type="checkbox" id="remOn"></label>
+  <div id="remOpts" hidden>
+    <div class="row2"><select id="remEvery" class="csel" aria-label="How often"><option value="1">Every day</option><option value="3">Every 3 days</option><option value="7">Every week</option></select>
+    <select id="remHour" class="csel" aria-label="What time"><option value="9">9:00 AM</option><option value="12">12:00 PM</option><option value="18">6:00 PM</option><option value="20">8:00 PM</option></select></div>
+  </div>
+  <p class="note" id="remNote"></p>
+  </div>
   <h3>Account</h3>
   <form class="namebox" id="nameBox" novalidate>
     <label for="nameIn">Display name</label>
@@ -297,8 +308,18 @@ const $=id=>document.getElementById(id);
 const guess=t=>{t=' '+t.toLowerCase()+' ';for(const c of CATS)for(const w of c.kw){if(new RegExp('[^a-z]'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(e?s)?[^a-z]').test(t))return c.k}return 'other'};
 const ago=ts=>{const d=(Date.now()-ts)/864e5;if(d<1/24)return 'just now';if(d<1)return Math.round(d*24)+'h ago';if(d<30)return Math.round(d)+'d ago';return new Date(ts).toLocaleDateString()};
 
+/* ---------- Android app bridge (vibration, reminders); does nothing on the website ---------- */
+const NAT=window.WB&&typeof window.WB.vibrate==='function'?window.WB:null;
+function buzz(kind){if(NAT&&prefs&&prefs.vib)try{NAT.vibrate(kind)}catch(e){}}
+let wishSent='';
+function tellPhone(){            // the reminder shows how many wishes are still floating
+  if(!NAT||!NAT.setWishes)return;
+  const open=me?Object.values(items).filter(i=>!i.done).sort((a,b)=>(b.star-a.star)||(b.at-a.at)):[];
+  const v=JSON.stringify(open.slice(0,3).map(i=>i.text));if(v+open.length===wishSent)return;wishSent=v+open.length;
+  try{NAT.setWishes(open.length,v)}catch(e){}
+}
 /* ---------- storage: each account keeps its own list; this device keeps a copy for offline ---------- */
-const APP_VERSION='1.2.1';   // bump when the web app changes
+const APP_VERSION='1.3.0';   // bump when the web app changes
 let me=null,myName='',LS=null,LT=null,items={},tombs={};
 const readJ=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}};
 function useAccount(email,name){
@@ -314,7 +335,7 @@ function useAccount(email,name){
   try{localStorage.setItem('wishbubbles.last',email)}catch(e){}
   cache();$('acct').textContent=(name||email)[0].toUpperCase();$('acctEmail').textContent=name?name+' · '+email:email;try{localStorage.setItem('wishbubbles.name',name||'')}catch(e){}$('acct').hidden=false;$('hello').textContent=name?'Hi '+name:'Wish Bubbles';
 }
-const cache=()=>{if(!LS)return;try{localStorage.setItem(LS,JSON.stringify(items));localStorage.setItem(LT,JSON.stringify(tombs))}catch(e){}};
+const cache=()=>{if(!LS)return;try{localStorage.setItem(LS,JSON.stringify(items));localStorage.setItem(LT,JSON.stringify(tombs))}catch(e){}tellPhone()};
 const ver=i=>i?(i.u||i.at||0):0;
 function put(it){it={...it,u:Math.max(Date.now(),ver(items[it.id])+1)};delete tombs[it.id];items[it.id]=it;cache();render();soon()}
 function drop(id){const it=items[id];delete items[id];tombs[id]=Date.now();cache();render();soon();return it}
@@ -366,7 +387,7 @@ $('f').addEventListener('submit',e=>{
     const id='i'+now.toString(36)+i+Math.random().toString(36).slice(2,6);fresh[id]=Date.now();
     put({id,text:t.slice(0,140),cat:k,star:false,done:false,at:now+i})});
   $('q').value='';pick='auto';chips();liveHint();
-  toast('Added to '+[...cats].map(k=>CAT[k].n).join(', '));
+  toast('Added to '+[...cats].map(k=>CAT[k].n).join(', '));buzz('add');
   $('q').focus();
 });
 
@@ -409,8 +430,8 @@ function phoneRegion(){
   try{for(const l of (navigator.languages||[navigator.language])){const m=String(l).match(/[-_]([A-Za-z]{2})\b/);if(m&&REG[m[1].toUpperCase()]&&m[1].toUpperCase()!=='US')return m[1].toUpperCase()}}catch(e){}
   return 'XX';
 }
-let prefs={size:'m',country:'auto',shops:null};
-try{const p=JSON.parse(localStorage.getItem('wishbubbles.prefs')||'null');if(p){if(SZ[p.size])prefs.size=p.size;if(p.country==='auto'||REG[p.country])prefs.country=p.country;if(Array.isArray(p.shops))prefs.shops=p.shops.filter(k=>['shopee','lazada','amazon'].includes(k))}}catch(e){}
+let prefs={size:'m',country:'auto',shops:null,vib:true};
+try{const p=JSON.parse(localStorage.getItem('wishbubbles.prefs')||'null');if(p){if(SZ[p.size])prefs.size=p.size;if(p.country==='auto'||REG[p.country])prefs.country=p.country;if(Array.isArray(p.shops))prefs.shops=p.shops.filter(k=>['shopee','lazada','amazon'].includes(k));if(p.vib===false)prefs.vib=false}}catch(e){}
 const regionCode=()=>prefs.country==='auto'?phoneRegion():prefs.country;
 const region=()=>REG[regionCode()]||REG.XX;
 const savePrefs=()=>{try{localStorage.setItem('wishbubbles.prefs',JSON.stringify(prefs))}catch(e){}};
@@ -497,7 +518,7 @@ room.addEventListener('pointerdown',e=>{
 room.addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.pid)return;
   const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
-  if(!drag.moved){if(Math.hypot(dx,dy)<8)return;drag.moved=true;drag.p.drag=true;drag.p.el.classList.add('lift');room.classList.add('dragging');trash.classList.add('show');gotz.classList.add('show');tone(0)}
+  if(!drag.moved){if(Math.hypot(dx,dy)<8)return;drag.moved=true;drag.p.drag=true;drag.p.el.classList.add('lift');room.classList.add('dragging');trash.classList.add('show');gotz.classList.add('show');tone(0);buzz('tick')}
   drag.p.x=drag.ox+dx;drag.p.y=drag.oy+dy;drag.p.vx=drag.p.vy=0;
   const ht=overTrash(e),hg=!ht&&overZ(gotz,e);trash.classList.toggle('hot',ht);gotz.classList.toggle('hot',hg);
 });
@@ -538,7 +559,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 function popAt(el){
   const r=el.getBoundingClientRect(),b=getComputedStyle(el).getPropertyValue('--b').trim()||'#ff5d73',s=r.width,cx=r.left+s/2,cy=r.top+s/2;
   el.style.visibility='hidden';tone('pop');
-  try{navigator.vibrate&&navigator.vibrate([10,20,25])}catch(e){}
+  buzz('pop');
   const w=fxLayer(cx,cy);w.style.setProperty('--b',b);
   const c=v=>'translate(-50%,-50%) '+v;
   // the balloon stretches for a split second, then is gone
@@ -569,10 +590,10 @@ function gotIt(it,el){
   const target=$('gotall');
   const doneMsg=['Nice buy!','Got it!','One less thing!','Treat yourself ✨'][Math.floor(Math.random()*4)];
   toast(doneMsg+' “'+it.text+'” is done');
-  if(!r||!r.width){tone('chime');target.classList.remove('bump');void target.offsetWidth;target.classList.add('bump');return}
+  if(!r||!r.width){tone('chime');buzz('done');target.classList.remove('bump');void target.offsetWidth;target.classList.add('bump');return}
   const s=r.width,cx=r.left+s/2,cy=r.top+s/2;
   tone('chime');
-  try{navigator.vibrate&&navigator.vibrate([15,50,30])}catch(e){}
+  buzz('done');
   const w=fxLayer(cx,cy),c=v=>'translate(-50%,-50%) '+v;
   const g=piece(w,'ghost',{width:s+'px',height:s+'px',background:'radial-gradient(circle at 32% 26%,rgba(255,255,255,.5),transparent 40%),'+b});
   const ck=piece(w,'chk',{width:s*.62+'px',height:s*.62+'px'});
@@ -653,7 +674,7 @@ $('sheet').addEventListener('click',e=>{
   if(a==='done'){if(it.done){put({...it,done:false})}else{closeSheet();gotIt(it,P[it.id]&&P[it.id].el)}}
   if(a==='star'){
     if(it.star){put({...it,star:false})}
-    else{const prev=Object.values(items).filter(o=>o.star&&o.id!==it.id);prev.forEach(o=>put({...o,star:false}));put({...it,star:true});
+    else{const prev=Object.values(items).filter(o=>o.star&&o.id!==it.id);prev.forEach(o=>put({...o,star:false}));put({...it,star:true});buzz('tick');
       toast(prev.length?'Priority moved from “'+prev[0].text+'”':'Set as your priority')}
   }
   if(a==='emo'){const n={...it};delete n.pic;delete n.svg;if(b.dataset.e)n.emo=b.dataset.e;else delete n.emo;put(n)}
@@ -675,7 +696,7 @@ try{$('q').focus({preventScroll:true})}catch(e){}
 
 /* ---------- accounts ---------- */
 let authMode='login';
-function showAuth(msg){
+function showAuth(msg){wishSent='';if(NAT&&NAT.setWishes)try{NAT.setWishes(0,'[]')}catch(e){}
   $('auth').hidden=false;document.body.classList.add('authing');
   $('authErr').textContent=msg||'';setMode(authMode);
   setTimeout(()=>{try{$('aEmail').focus()}catch(e){}},60);
@@ -725,7 +746,7 @@ function appVersions(){
   return 'Wish Bubbles '+APP_VERSION+(m?' · Android app '+m[1]:'');
 }
 function drawSettings(){
-  $('verLine').textContent=appVersions();
+  $('verLine').textContent=appVersions();drawPhone();
   $('nameIn').value=myName;$('nameMsg').textContent='';$('acctLine').textContent=me?'Signed in as '+me:'';
   for(const b of $('sizeSeg').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.sz===prefs.size));
   const auto=REG[phoneRegion()]||REG.XX;
@@ -736,6 +757,20 @@ function drawSettings(){
   const on=chosenShops();
   $('shopList').innerHTML=availShops().map(x=>'<label class="tg"><span>'+x.n+'<small>'+esc(r[x.k].replace(/^www\./,''))+'</small></span><input type="checkbox" data-shop="'+x.k+'"'+(on.includes(x.k)?' checked':'')+'></label>').join('');
 }
+function drawPhone(){
+  $('phoneSet').hidden=!NAT;if(!NAT)return;
+  $('vibOn').checked=prefs.vib;
+  let r={on:false,every:1,hour:20,allowed:true};try{r=Object.assign(r,JSON.parse(NAT.getReminder()))}catch(e){}
+  $('remOn').checked=r.on;$('remOpts').hidden=!r.on;$('remEvery').value=String(r.every);$('remHour').value=String(r.hour);
+  $('remNote').textContent=r.on&&!r.allowed?'Notifications are turned off for Wish Bubbles. Tap Reminders again to allow them.':r.on?'You’ll only get one when there are wishes on your list.':'';
+}
+function saveReminder(){try{NAT.setReminder($('remOn').checked,+$('remEvery').value,+$('remHour').value)}catch(e){}drawPhone()}
+window.drawPhone=drawPhone;
+window.onReminderPermission=ok=>{drawPhone();if(!ok)toast('Allow notifications in your phone’s settings to get reminders')};
+$('vibOn')&&$('vibOn').addEventListener('change',e=>{prefs.vib=e.target.checked;savePrefs();buzz('tick')});
+$('remOn')&&$('remOn').addEventListener('change',saveReminder);
+$('remEvery')&&$('remEvery').addEventListener('change',saveReminder);
+$('remHour')&&$('remHour').addEventListener('change',saveReminder);
 function openSettings(){$('acctMenu').hidden=true;if(cur)closeSheet();drawSettings();$('settings').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('setClose').focus(),50)}
 function closeSettings(){$('settings').classList.remove('on');if(!cur)$('scrim').classList.remove('on')}
 $('openSettings').addEventListener('click',openSettings);
@@ -802,6 +837,7 @@ $('logout').addEventListener('click',async()=>{
 </script>
 <script>{const u=new URLSearchParams(location.search),t=[u.get('title'),u.get('text'),u.get('url')].filter(Boolean).join(' ').trim();
 if(t){const q=document.getElementById('q');q.value=t.slice(0,140);q.dispatchEvent(new Event('input'));q.focus();history.replaceState(null,'','/')}}
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));</script>
+if('serviceWorker' in navigator){if(window.WB){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});try{caches.keys().then(k=>k.forEach(n=>caches.delete(n)))}catch(e){}}
+  else addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}))}</script>
 </body>
 </html>

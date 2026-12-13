@@ -2,7 +2,7 @@ name: Android app
 on:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', '.github/workflows/android.yml', 'index.html', 'privacy.html', 'delete-account.html', 'reset.html']
   workflow_dispatch:
 jobs:
   build:
