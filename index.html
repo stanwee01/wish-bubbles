@@ -222,20 +222,22 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 .pgpanel[hidden]{display:none}
 .pgpanel .ph2{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pgpanel .ph2 b{font-family:Fredoka,sans-serif;font-weight:600;font-size:17px}
-.pgstrip{display:flex;gap:8px;align-items:center}
+.pgbar{max-width:900px;margin:0 auto 8px;display:flex;gap:8px;align-items:center}
+.pgbar[hidden]{display:none}
+.pgstrip{flex:1;min-width:0;display:flex;gap:6px;align-items:center}
 .pgtabs{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;overscroll-behavior-x:contain;scroll-behavior:smooth;cursor:grab;touch-action:pan-x}
 .pgtabs::-webkit-scrollbar{display:none}
 .pgtabs.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px);mask-image:linear-gradient(90deg,transparent,#000 24px)}
 .pgtabs.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
 .pgtabs.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
 .pgtabs.dragging{cursor:grabbing;scroll-behavior:auto}
-.pgtab{flex:none;height:40px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;max-width:220px}
+.pgtab{flex:none;height:38px;border-radius:19px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;max-width:220px}
 .pgtab span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pgtab[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--bg2);padding-right:6px}
 .pgtab[aria-current=page] small{background:rgba(255,246,239,.2);color:var(--bg2)}
 .pgtab .ed{width:28px;height:28px;border-radius:14px;background:rgba(255,246,239,.18);display:flex;align-items:center;justify-content:center;border:0;color:inherit;padding:0}
 .pgtab .ed svg{width:14px;height:14px}
-.pgnew{flex:none;height:40px;border-radius:20px;border:1.5px dashed var(--mute);background:transparent;color:var(--mute);padding:0 14px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800}
+.pgnew{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px dashed var(--mute);background:transparent;color:var(--mute);display:flex;align-items:center;justify-content:center;padding:0}
 .pgpanel p{margin:0;font-size:12px;color:var(--mute)}
 .mvrow{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:14px;padding:12px 0 0;border:0;border-top:1.5px solid var(--line);background:none;color:var(--mute);font-size:14px;font-weight:700;text-align:left}
 .mvrow span{flex:1}
@@ -271,12 +273,10 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 .toast button[hidden]{display:none}
 </style>
 <footer class="dock" id="dock">
-  <div class="pgpanel" id="pgPanel" hidden>
-    <div class="ph2"><b>Pages</b><button type="button" class="pgnew" id="pgNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>New page</button></div>
+  <div class="pgbar" id="pgBar" hidden>
     <div class="pgstrip" id="pgStrip" role="tablist" aria-label="Pages"><div id="pgHome" style="display:flex"></div><div class="pgtabs" id="pgTabs"></div></div>
-    <p>Tap a page to switch. Tap the pencil to rename or delete it.</p>
+    <button type="button" class="pgnew" id="pgNew" aria-label="New page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
-  <div class="pgrow" id="pgRow" hidden><button type="button" class="pgbtn" id="pgBtn" aria-expanded="false" aria-controls="pgPanel"></button></div>
   <form id="f" autocomplete="off">
     <input id="q" placeholder="Something you might need…" aria-label="Add an item" enterkeyhint="done">
     <button class="add" aria-label="Add">Add</button>
@@ -759,18 +759,13 @@ function drawSheet(){
    (pagesList().length?'<button class="mvrow" data-a="pgmove">'+I_HOME+'<span>Move to another page</span>'+I_R+'</button>':'');
 }
 function drawPages(){
-  $('pgRow').hidden=!me;if(!me){closePanel();return}
+  $('pgBar').hidden=!me;if(!me)return;
   const n=openOn(curPage);
-  $('pgBtn').innerHTML=(curPage==='home'?'<span class="ly" aria-label="Main page">'+I_HOME+'</span>':'<span class="ly">'+I_LAY+'</span><span class="nm">'+esc(items[curPage].name)+'</span>')+'<small>'+n+'</small><span class="ch">'+($('pgPanel').hidden?I_UP:I_DN)+'</span>';
-  $('pgBtn').setAttribute('aria-label',(curPage==='home'?'Main page':items[curPage].name)+', '+n+' wishes. Pages');
-  if($('pgPanel').hidden)return;
   const tab=(id,label)=>{const on=id===curPage;return '<button type="button" class="pgtab" role="tab" data-pg="'+id+'" aria-selected="'+on+'"'+(on?' aria-current="page"':'')+'>'+label+'<small>'+openOn(id)+'</small>'+(on&&id!=='home'?'<span class="ed" data-ed="'+id+'" role="button" aria-label="Rename or delete this page">'+I_PEN+'</span>':'')+'</button>'};
   $('pgHome').innerHTML=tab('home',pageLabel('home'));   // the main page stays put; the others scroll beside it
   $('pgTabs').innerHTML=pagesList().map(p=>tab(p.id,pageLabel(p.id))).join('');requestAnimationFrame(tabFades);
 }
-function openPanel(){$('pgPanel').hidden=false;$('pgBtn').setAttribute('aria-expanded','true');drawPages();const a=$('pgTabs').querySelector('[aria-current]');a&&a.scrollIntoView({inline:'nearest',block:'nearest'});sizeRoom&&sizeRoom()}
-function closePanel(){if($('pgPanel').hidden)return;$('pgPanel').hidden=true;$('pgBtn').setAttribute('aria-expanded','false');drawPages();sizeRoom&&sizeRoom()}
-$('pgBtn').addEventListener('click',()=>$('pgPanel').hidden?openPanel():closePanel());
+function closePanel(){}   // pages are always shown now
 // the page tabs scroll sideways: swipe on a phone, mouse wheel or drag on a computer; edges fade when there's more
 const tabsEl=$('pgTabs');
 function tabFades(){const t=tabsEl;t.classList.toggle('fl',t.scrollLeft>2);t.classList.toggle('fr',t.scrollLeft+t.clientWidth<t.scrollWidth-2)}
