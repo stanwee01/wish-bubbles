@@ -81,7 +81,7 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 </style>
 <header class="top">
   <div class="hd"><h1 id="hello">Wish Bubbles</h1><div class="hr"><span class="sync" id="sync">Saved on this device</span><button class="gotall" id="gotall" aria-pressed="false" disabled>Completed 0</button><button class="acct" id="acct" aria-label="Account" hidden></button></div></div>
-  <div class="acctMenu" id="acctMenu" hidden><span id="acctEmail"></span><button id="openSettings">Settings</button><button id="logout">Log out</button></div>
+  <div class="acctMenu" id="acctMenu" hidden><span id="acctEmail"></span><button id="openSettings">Settings</button></div>
 </header>
 
 <style>
@@ -209,17 +209,87 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 .toast{position:fixed;left:50%;bottom:calc(var(--dock,150px) + 70px);transform:translate(-50%,16px);opacity:0;visibility:hidden;pointer-events:none;z-index:20;background:var(--ink);color:var(--bg);
   border-radius:24px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:10px;font-size:15px;transition:transform .2s,opacity .2s,visibility .2s;max-width:92vw}
 .toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto}
+/* pages */
+.pgrow{max-width:900px;margin:0 auto 8px;display:flex}
+.pgbtn{height:40px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 12px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;max-width:100%}
+.pgbtn[aria-expanded=true]{border-color:var(--acc)}
+.pgbtn .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgbtn small,.pgtab small{font-size:12px;font-weight:700;color:var(--mute)}
+.pgbtn svg,.pgtab svg,.mvrow svg,.pgpick svg{width:18px;height:18px;flex:none}
+.pgbtn .ly{color:var(--acc);display:flex}.pgbtn .ch{color:var(--mute);display:flex}.pgbtn .ch svg{width:16px;height:16px}
+.pgpanel{max-width:900px;margin:0 auto 10px;background:var(--bg2);border:1.5px solid var(--line);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 30px -22px rgba(43,29,36,.45)}
+.pgpanel[hidden]{display:none}
+.pgpanel .ph2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pgpanel .ph2 b{font-family:Fredoka,sans-serif;font-weight:600;font-size:17px}
+.pgtabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.pgtab{flex:none;height:40px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 14px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;max-width:220px}
+.pgtab span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgtab[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--bg2);padding-right:6px}
+.pgtab[aria-current=page] small{color:var(--bg2);opacity:.7}
+.pgtab .ed{width:28px;height:28px;border-radius:14px;background:rgba(255,246,239,.18);display:flex;align-items:center;justify-content:center;border:0;color:inherit;padding:0}
+.pgtab .ed svg{width:14px;height:14px}
+.pgnew{flex:none;height:40px;border-radius:20px;border:1.5px dashed var(--mute);background:transparent;color:var(--mute);padding:0 14px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800}
+.pgpanel p{margin:0;font-size:12px;color:var(--mute)}
+.mvrow{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:14px;padding:12px 0 0;border:0;border-top:1.5px solid var(--line);background:none;color:var(--mute);font-size:14px;font-weight:700;text-align:left}
+.mvrow span{flex:1}
+.pgpick{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.pgpick button{min-height:48px;border:0;border-radius:14px;background:transparent;padding:0 12px;display:flex;align-items:center;gap:12px;font-size:15px;font-weight:800;color:var(--ink);text-align:left}
+.pgpick button[aria-pressed=true]{background:var(--bg)}
+.pgpick .ic2{width:22px;display:flex;justify-content:center;color:var(--mute)}
+.pgpick .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgpick small{font-size:12px;color:var(--mute)}.pgpick .tk{width:18px;color:var(--acc);display:flex}
+.pgform{display:flex;gap:8px;margin-top:8px}
+.pgform input{flex:1;height:50px;border-radius:25px;border:2px solid var(--line);background:var(--bg);padding:0 18px;font-size:16px;font-weight:700;color:var(--ink)}
+.pgform input:focus{border-color:var(--acc);outline:0}
+.pgform button,.pgdel button{min-height:48px;border-radius:24px;border:0;background:var(--acc);color:#fff;font-weight:800;padding:0 18px;font-size:15px}
+.pgsheet .del2{margin-top:16px;min-height:44px;border-radius:22px;border:1.5px solid #e5484d;background:transparent;color:#c62f35;font-weight:800;padding:0 16px}
+.pgdel{position:fixed;inset:0;z-index:30;background:rgba(43,29,36,.42);display:flex;align-items:center;justify-content:center;padding:20px}
+.pgdel[hidden]{display:none}
+.pgdel .box{background:var(--bg2);border-radius:26px;padding:24px 20px 16px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 30px 60px -30px rgba(43,29,36,.7)}
+.pgdel h2{margin:0;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+.pgdel p{margin:0;color:var(--mute);font-size:15px}
+.pgdel .opt{border-radius:18px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:8px 18px;min-height:56px}
+.pgdel .opt small{font-size:12px;font-weight:600;opacity:.75}
+.pgdel .mv{background:var(--ink);color:var(--bg2)}
+.pgdel .mv span{display:flex;align-items:center;gap:8px}.pgdel .mv svg{width:18px;height:18px}
+.pgdel .rm{background:transparent;border:1.5px solid #e5484d;color:#c62f35}
+.pgdel .cn{background:transparent;color:var(--mute)}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.acard{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:20px;padding:12px;margin-top:12px}
+.acard .av{width:44px;height:44px;flex:none;border-radius:50%;background:var(--acc);color:#fff;font-family:Fredoka,sans-serif;font-size:20px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.acard .am{flex:1;min-width:0}.acard b{display:block;font-size:15px}
+.acard small{display:block;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acard button{flex:none;min-height:44px;border-radius:22px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font-weight:800;padding:0 14px}
 .toast button{flex:none;border:0;background:var(--acc);color:#fff;border-radius:18px;min-height:36px;padding:0 14px;font-weight:700}
 .toast button[hidden]{display:none}
 </style>
 <footer class="dock" id="dock">
-  <div class="hint" id="hint">Type and hit Enter. Separate several with commas. Category is guessed for you.</div>
-  <div class="chips" id="chips" role="group" aria-label="Category"></div>
+  <div class="pgpanel" id="pgPanel" hidden>
+    <div class="ph2"><b>Pages</b><button type="button" class="pgnew" id="pgNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>New page</button></div>
+    <div class="pgtabs" id="pgTabs" role="tablist" aria-label="Pages"></div>
+    <p>Tap a page to switch. Tap the pencil to rename or delete it.</p>
+  </div>
+  <div class="pgrow" id="pgRow" hidden><button type="button" class="pgbtn" id="pgBtn" aria-expanded="false" aria-controls="pgPanel"></button></div>
   <form id="f" autocomplete="off">
     <input id="q" placeholder="Something you might need…" aria-label="Add an item" enterkeyhint="done">
     <button class="add" aria-label="Add">Add</button>
   </form>
+  <div class="hint" id="hint">Type and hit Enter. Separate several with commas.</div>
 </footer>
+<section class="sheet pgsheet" id="pgSheet" role="dialog" aria-modal="true" aria-labelledby="pgT">
+  <div class="grab"></div>
+  <div class="sh"><div><h2 id="pgT">Page settings</h2></div><button class="x" id="pgClose" aria-label="Close">✕</button></div>
+  <form class="pgform" id="pgForm"><label for="pgName" class="vh">Page name</label><input id="pgName" maxlength="40" autocomplete="off" aria-label="Page name"><button>Save</button></form>
+  <p class="note" id="pgCount"></p>
+  <button type="button" class="del2" id="pgDelBtn">Delete this page</button>
+  <p class="note">Your main page (the house icon) is always there and can’t be deleted.</p>
+</section>
+<div class="pgdel" id="pgDel" hidden><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="pgDT" aria-describedby="pgDP">
+  <h2 id="pgDT"></h2><p id="pgDP"></p>
+  <button type="button" class="opt mv" id="pgDMove"></button>
+  <button type="button" class="opt rm" id="pgDKill"></button>
+  <button type="button" class="opt cn" id="pgDNo" style="min-height:44px;align-items:center">Cancel</button>
+</div></div>
 <div class="dz" id="trash" aria-hidden="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg><small>Delete</small></div>
 <div class="dz" id="gotz" aria-hidden="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><small id="gotzl">Got it</small></div>
 <section class="auth" id="auth" hidden aria-labelledby="authT">
@@ -245,6 +315,7 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 <section class="sheet set" id="settings" role="dialog" aria-modal="true" aria-labelledby="setT">
   <div class="grab"></div>
   <div class="sh"><div><h2 id="setT">Settings</h2></div><button class="x" id="setClose" aria-label="Close">✕</button></div>
+  <div class="acard"><span class="av" id="setAv" aria-hidden="true"></span><div class="am"><b id="setName"></b><small id="setEmail"></small></div><button type="button" id="logout">Log out</button></div>
   <h3>Balloon size</h3>
   <div class="seg" id="sizeSeg" role="group" aria-label="Balloon size">
     <button type="button" data-sz="s" aria-pressed="false"><span class="demo" style="width:44px;height:44px;font-size:10px">Aa</span>Small<small style="font-weight:400;color:var(--mute);font-size:11px">no emoji</small></button>
@@ -314,17 +385,17 @@ function buzz(kind){if(NAT&&prefs&&prefs.vib)try{NAT.vibrate(kind)}catch(e){}}
 let wishSent='';
 function tellPhone(){            // the reminder shows how many wishes are still floating
   if(!NAT||!NAT.setWishes)return;
-  const open=me?Object.values(items).filter(i=>!i.done).sort((a,b)=>(b.star-a.star)||(b.at-a.at)):[];
+  const open=me?bubbles().filter(i=>!i.done).sort((a,b)=>(b.star-a.star)||(b.at-a.at)):[];
   const v=JSON.stringify(open.slice(0,3).map(i=>i.text));if(v+open.length===wishSent)return;wishSent=v+open.length;
   try{NAT.setWishes(open.length,v)}catch(e){}
 }
 /* ---------- storage: each account keeps its own list; this device keeps a copy for offline ---------- */
-const APP_VERSION='1.3.0';   // bump when the web app changes
+const APP_VERSION='1.4.0';   // bump when the web app changes
 let me=null,myName='',LS=null,LT=null,items={},tombs={};
 const readJ=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}};
 function useAccount(email,name){
   me=email;myName=name||'';LS='wishbubbles.u.'+email;LT='wishbubbles.ut.'+email;
-  items=readJ(LS);tombs=readJ(LT);
+  items=readJ(LS);tombs=readJ(LT);try{curPage=localStorage.getItem('wishbubbles.pg.'+email)||'home'}catch(e){curPage='home'}
   // lists saved on this device before accounts existed move into this account once
   const oldI=readJ('wishbubbles.v1'),oldT=readJ('wishbubbles.tombs');
   if(Object.keys(oldI).length||Object.keys(oldT).length){
@@ -339,6 +410,19 @@ const cache=()=>{if(!LS)return;try{localStorage.setItem(LS,JSON.stringify(items)
 const ver=i=>i?(i.u||i.at||0):0;
 function put(it){it={...it,u:Math.max(Date.now(),ver(items[it.id])+1)};delete tombs[it.id];items[it.id]=it;cache();render();soon()}
 function drop(id){const it=items[id];delete items[id];tombs[id]=Date.now();cache();render();soon();return it}
+/* ---------- pages: stored as rows of kind 'page'; a bubble's page is its .page (none = the main page) ---------- */
+const SV=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const I_HOME=SV('<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/>'),I_LAY=SV('<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>'),
+  I_PEN=SV('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>'),I_UP=SV('<path d="M6 15l6-6 6 6"/>'),I_DN=SV('<path d="M6 9l6 6 6-6"/>'),I_R=SV('<path d="M9 6l6 6-6 6"/>'),
+  I_TICK=SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),I_BACK=SV('<path d="M15 6l-6 6 6 6"/>');
+const isPage=i=>!!i&&i.kind==='page';
+const bubbles=()=>Object.values(items).filter(i=>!isPage(i));
+const pagesList=()=>Object.values(items).filter(isPage).sort((a,b)=>a.at-b.at);
+const pageOf=i=>i&&i.page&&isPage(items[i.page])?i.page:'home';
+let curPage='home';
+const pageLabel=(id,cls)=>id==='home'?'<span class="'+(cls||'n')+'" aria-label="Main page" style="display:flex">'+I_HOME+'</span>':'<span class="'+(cls||'n')+'">'+esc(items[id].name)+'</span>';
+const openOn=id=>bubbles().filter(i=>!i.done&&pageOf(i)===id).length;
+function setPage(id){curPage=id;try{me&&localStorage.setItem('wishbubbles.pg.'+me,id)}catch(e){}showDone=false;render()}
 let syncing=false,again=false,st=null;
 function soon(){clearTimeout(st);st=setTimeout(sync,500)}
 function mergeIn(d){
@@ -352,7 +436,7 @@ async function sync(){
   if(syncing){again=true;return}
   syncing=true;
   try{
-    const r=await fetch('/api/items',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:Object.values(items),tombs})});
+    const r=await fetch('/api/items',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({v:2,items:Object.values(items),tombs})});
     if(r.status===401){syncing=false;signedOut();return}
     if(!r.ok)throw new Error(r.status);
     mergeIn(await r.json());setSync('Synced');
@@ -365,28 +449,22 @@ setInterval(()=>{if(!document.hidden)sync()},30000);
 const setSync=t=>$('sync').textContent=t;
 
 /* ---------- capture ---------- */
-let pick='auto';
-function chips(){
-  $('chips').innerHTML='<button type="button" class="chip" data-k="auto" aria-pressed="'+(pick==='auto')+'">✦ Auto</button>'+
-   CATS.map(c=>'<button type="button" class="chip" data-k="'+c.k+'" style="--c:'+c.c+'" aria-pressed="'+(pick===c.k)+'">'+esc(c.n)+'</button>').join('');
-}
 function liveHint(){
   const v=$('q').value.trim();
-  if(!v){$('hint').textContent='Type and hit Enter. Separate several with commas. Category is guessed for you.';return}
+  if(!v){$('hint').textContent='Type and hit Enter. Separate several with commas.';return}
   const parts=v.split(',').map(s=>s.trim()).filter(Boolean);
-  $('hint').textContent=parts.map(p=>p+' → '+CAT[pick==='auto'?guess(p):pick].n).join(' · ');
+  $('hint').textContent=parts.map(p=>p+' → '+CAT[guess(p)].n).join(' · ');
 }
-$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;pick=b.dataset.k===pick?'auto':b.dataset.k;chips();liveHint();$('q').focus()});
 $('q').addEventListener('input',liveHint);
 $('f').addEventListener('submit',e=>{
   e.preventDefault();
   const parts=$('q').value.split(',').map(s=>s.trim()).filter(Boolean);
   if(!parts.length){$('q').focus();return}
   const now=Date.now(),cats=new Set();
-  parts.forEach((t,i)=>{const k=pick==='auto'?guess(t):pick;cats.add(k);
+  parts.forEach((t,i)=>{const k=guess(t);cats.add(k);
     const id='i'+now.toString(36)+i+Math.random().toString(36).slice(2,6);fresh[id]=Date.now();
-    put({id,text:t.slice(0,140),cat:k,star:false,done:false,at:now+i})});
-  $('q').value='';pick='auto';chips();liveHint();
+    const it={id,text:t.slice(0,140),cat:k,star:false,done:false,at:now+i};if(curPage!=='home')it.page=curPage;put(it)});
+  $('q').value='';liveHint();closePanel();
   toast('Added to '+[...cats].map(k=>CAT[k].n).join(', '));buzz('add');
   $('q').focus();
 });
@@ -459,7 +537,9 @@ function sizeRoom(){
   room.style.height=(a.length?Math.max(fit,area*1.15/W+big,240):0)+'px';
 }
 function render(){
-  const all=Object.values(items),open=all.filter(i=>!i.done),done=all.length-open.length;
+  if(curPage!=='home'&&!isPage(items[curPage]))curPage='home';
+  drawPages();
+  const all=bubbles().filter(i=>pageOf(i)===curPage),open=all.filter(i=>!i.done),done=all.length-open.length;
   const vis=(showDone?all.filter(i=>i.done):open).slice().sort(byTop),cnt={},keep=new Set();
   $('empty').hidden=vis.length>0;trash.hidden=gotz.hidden=!vis.length;$('gotzl').textContent=showDone?'Still need':'Got it';
   const W=room.clientWidth||320,H=room.clientHeight||400,vb=innerHeight-room.getBoundingClientRect().top-$('dock').offsetHeight/2;
@@ -649,8 +729,16 @@ const SHOPS=[
   {k:'lazada',n:'Lazada',u:t=>'https://'+region().lazada+'/catalog/?q='+encodeURIComponent(t)},
   {k:'amazon',n:'Amazon',u:t=>'https://'+region().amazon+'/s?k='+encodeURIComponent(t)}
 ];
+let sheetMode='info';
 function drawSheet(){
-  const i=items[cur];if(!i){closeSheet();return}
+  const i=items[cur];if(!i||isPage(i)){closeSheet();return}
+  if(sheetMode==='move'){
+    const here=pageOf(i),row=(id,icon,label)=>'<button data-a="topage" data-p="'+id+'" aria-pressed="'+(id===here)+'"><span class="ic2">'+icon+'</span>'+label+'<small>'+openOn(id)+'</small><span class="tk">'+(id===here?I_TICK:'')+'</span></button>';
+    $('sheet').innerHTML='<div class="grab"></div><div class="sh"><button class="x" data-a="back" aria-label="Back">‹</button><div style="flex:1"><h2 id="shT" style="font-size:20px">Move “'+esc(i.text)+'” to…</h2></div></div>'+
+      '<div class="pgpick">'+row('home',I_HOME,'<span class="n" aria-label="Main page" style="display:flex;color:var(--ink)">'+I_HOME+'</span>')+pagesList().map(p=>row(p.id,I_LAY,'<span class="n">'+esc(p.name)+'</span>')).join('')+'</div>'+
+      '<p class="note">Tap a page and the bubble floats over there.</p>';
+    return;
+  }
   const c=CAT[catOf(i)];
   $('sheet').style.setProperty('--c',c.c);
   $('sheet').innerHTML='<div class="grab"></div><div class="sh"><div><span class="cat">'+esc(c.n)+'</span><h2 id="shT">'+esc(i.text)+'</h2><time>Added '+ago(i.at)+'</time></div>'+
@@ -660,10 +748,63 @@ function drawSheet(){
    (myShops().length?'<div class="shop" style="--n:'+myShops().length+'">'+myShops().map(x=>'<a href="'+x.u(i.text)+'" target="_blank" rel="noopener">'+x.n+' ↗</a>').join('')+'</div>':'<p class="note" style="margin:16px 0">No shops turned on. Pick some in Settings.</p>')+
    '<div class="acts"><button data-a="done">'+(i.done?'↺ Still need it':'✓ Got it')+'</button>'+
    '<button data-a="star" class="'+(i.star?'on':'')+'" aria-pressed="'+i.star+'">'+(i.star?'★ Priority':'☆ Make priority')+'</button>'+
-   '<select data-a="move" aria-label="Move to category">'+CATS.map(x=>'<option value="'+x.k+'"'+(x.k===c.k?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select>'+
-   '<button data-a="del" class="del">Delete</button></div>';
+   '<button data-a="del" class="del">Delete</button></div>'+
+   (pagesList().length?'<button class="mvrow" data-a="pgmove">'+I_HOME+'<span>Move to another page</span>'+I_R+'</button>':'');
 }
-function openSheet(id){cur=id;lastFocus=document.activeElement;drawSheet();$('sheet').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('sheet').querySelector('.x')?.focus(),50)}
+function drawPages(){
+  $('pgRow').hidden=!me;if(!me){closePanel();return}
+  const n=openOn(curPage);
+  $('pgBtn').innerHTML=(curPage==='home'?'<span class="ly" aria-label="Main page">'+I_HOME+'</span>':'<span class="ly">'+I_LAY+'</span><span class="nm">'+esc(items[curPage].name)+'</span>')+'<small>'+n+'</small><span class="ch">'+($('pgPanel').hidden?I_UP:I_DN)+'</span>';
+  $('pgBtn').setAttribute('aria-label',(curPage==='home'?'Main page':items[curPage].name)+', '+n+' wishes. Pages');
+  if($('pgPanel').hidden)return;
+  const tab=(id,label)=>{const on=id===curPage;return '<button type="button" class="pgtab" role="tab" data-pg="'+id+'" aria-selected="'+on+'"'+(on?' aria-current="page"':'')+'>'+label+'<small>'+openOn(id)+'</small>'+(on&&id!=='home'?'<span class="ed" data-ed="'+id+'" role="button" aria-label="Rename or delete this page">'+I_PEN+'</span>':'')+'</button>'};
+  $('pgTabs').innerHTML=tab('home',pageLabel('home'))+pagesList().map(p=>tab(p.id,pageLabel(p.id))).join('');
+}
+function openPanel(){$('pgPanel').hidden=false;$('pgBtn').setAttribute('aria-expanded','true');drawPages();const a=$('pgTabs').querySelector('[aria-current]');a&&a.scrollIntoView({inline:'nearest',block:'nearest'});sizeRoom&&sizeRoom()}
+function closePanel(){if($('pgPanel').hidden)return;$('pgPanel').hidden=true;$('pgBtn').setAttribute('aria-expanded','false');drawPages();sizeRoom&&sizeRoom()}
+$('pgBtn').addEventListener('click',()=>$('pgPanel').hidden?openPanel():closePanel());
+$('pgTabs').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-ed]');if(ed){openPgSheet(ed.dataset.ed);return}
+  const b=e.target.closest('[data-pg]');if(!b)return;
+  if(b.dataset.pg!==curPage){setPage(b.dataset.pg);buzz('tick');const a=$('pgTabs').querySelector('[aria-current]');a&&a.scrollIntoView({inline:'nearest',block:'nearest'})}
+});
+$('pgNew').addEventListener('click',()=>{
+  let n=0;for(const p of pagesList()){const m=/^New Page \((\d+)\)$/.exec(p.name);if(m)n=Math.max(n,+m[1])}
+  const id='pg'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  put({id,kind:'page',name:'New Page ('+(n+1)+')',at:Date.now()});setPage(id);buzz('add');
+  const a=$('pgTabs').querySelector('[aria-current]');a&&a.scrollIntoView({inline:'nearest',block:'nearest'});
+  toast('Added a new page. Tap the pencil to rename it');
+});
+let pgEdit=null;
+function openPgSheet(id){pgEdit=id;const p=items[id];if(!isPage(p))return;
+  $('pgName').value=p.name;const n=bubbles().filter(i=>pageOf(i)===id).length;$('pgCount').textContent=n===1?'1 bubble on this page.':n+' bubbles on this page.';
+  lastFocus=document.activeElement;$('pgSheet').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('pgName').focus(),60)}
+function closePgSheet(){$('pgSheet').classList.remove('on');if(!cur&&!$('settings').classList.contains('on'))$('scrim').classList.remove('on')}
+$('pgClose').addEventListener('click',closePgSheet);
+$('scrim').addEventListener('click',closePgSheet);
+$('pgForm').addEventListener('submit',e=>{e.preventDefault();const p=items[pgEdit];const v=$('pgName').value.trim().slice(0,40);
+  if(!isPage(p))return closePgSheet();if(!v){$('pgName').focus();return}if(v!==p.name)put({...p,name:v});closePgSheet();toast('Renamed to '+v)});
+$('pgDelBtn').addEventListener('click',()=>{
+  const p=items[pgEdit];if(!isPage(p))return;const bs=bubbles().filter(i=>pageOf(i)===p.id);
+  if(!bs.length){closePgSheet();delPage(p.id,false);return}
+  $('pgDT').textContent='Delete “'+p.name+'”?';$('pgDP').textContent='This page has '+(bs.length===1?'1 bubble':bs.length+' bubbles')+'. What should happen to '+(bs.length===1?'it':'them')+'?';
+  $('pgDMove').innerHTML='<span>Move '+(bs.length===1?'it':'them')+' to '+I_HOME+'</span><small>Your main page. Only this page is deleted</small>';
+  $('pgDKill').innerHTML=(bs.length===1?'Delete the bubble too':'Delete the bubbles too')+'<small style="color:var(--mute)">You can undo for a few seconds</small>';
+  $('pgDel').hidden=false;setTimeout(()=>$('pgDMove').focus(),30);
+});
+$('pgDNo').addEventListener('click',()=>{$('pgDel').hidden=true});
+$('pgDel').addEventListener('click',e=>{if(e.target===$('pgDel'))$('pgDel').hidden=true});
+$('pgDMove').addEventListener('click',()=>{$('pgDel').hidden=true;closePgSheet();delPage(pgEdit,false)});
+$('pgDKill').addEventListener('click',()=>{$('pgDel').hidden=true;closePgSheet();delPage(pgEdit,true)});
+function delPage(id,withBubbles){
+  const p=items[id];if(!isPage(p))return;const bs=bubbles().filter(i=>pageOf(i)===id);
+  const hasStar=bubbles().some(o=>o.star&&pageOf(o)==='home');
+  if(withBubbles)bs.forEach(b=>{if(P[b.id])popAt(P[b.id].el);drop(b.id)});
+  else bs.forEach(b=>{const n={...b};delete n.page;if(hasStar)n.star=false;put(n)});
+  drop(id);setPage('home');buzz('pop');
+  toast('Deleted “'+p.name+'”'+(withBubbles&&bs.length?' and its bubbles':''),withBubbles?()=>{put(p);bs.forEach(b=>put(b));setPage(p.id)}:()=>{put(p);bs.forEach(b=>put(b))});
+}
+function openSheet(id){cur=id;sheetMode='info';closePanel();lastFocus=document.activeElement;drawSheet();$('sheet').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('sheet').querySelector('.x')?.focus(),50)}
 function closeSheet(){cur=null;$('sheet').classList.remove('on');$('scrim').classList.remove('on');lastFocus&&lastFocus.focus&&lastFocus.focus()}
 $('scrim').addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeSheet()});
@@ -671,10 +812,14 @@ $('sheet').addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;
   const a=b.dataset.a,it=items[cur];
   if(a==='close'||!it)return closeSheet();
+  if(a==='pgmove'){sheetMode='move';drawSheet();return}
+  if(a==='back'){sheetMode='info';drawSheet();return}
+  if(a==='topage'){const p=b.dataset.p;if(p!==pageOf(it)){const n={...it};if(p==='home')delete n.page;else n.page=p;if(n.star&&bubbles().some(o=>o.star&&o.id!==it.id&&pageOf(o)===p))n.star=false;
+    closeSheet();put(n);buzz('tick');toast(p==='home'?'Moved to your main page':'Moved to '+items[p].name)}else{sheetMode='info';drawSheet()}return}
   if(a==='done'){if(it.done){put({...it,done:false})}else{closeSheet();gotIt(it,P[it.id]&&P[it.id].el)}}
   if(a==='star'){
     if(it.star){put({...it,star:false})}
-    else{const prev=Object.values(items).filter(o=>o.star&&o.id!==it.id);prev.forEach(o=>put({...o,star:false}));put({...it,star:true});buzz('tick');
+    else{const prev=bubbles().filter(o=>o.star&&o.id!==it.id&&pageOf(o)===pageOf(it));prev.forEach(o=>put({...o,star:false}));put({...it,star:true});buzz('tick');
       toast(prev.length?'Priority moved from “'+prev[0].text+'”':'Set as your priority')}
   }
   if(a==='emo'){const n={...it};delete n.pic;delete n.svg;if(b.dataset.e)n.emo=b.dataset.e;else delete n.emo;put(n)}
@@ -691,7 +836,7 @@ let tt=null,undo=null;
 function toast(msg,fn){$('tmsg').textContent=msg;undo=fn||null;$('tbtn').hidden=!fn;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),fn?5000:2200)}
 $('tbtn').addEventListener('click',()=>{if(undo)undo();undo=null;$('toast').classList.remove('on')});
 
-chips();render();
+render();
 try{$('q').focus({preventScroll:true})}catch(e){}
 
 /* ---------- accounts ---------- */
@@ -739,14 +884,14 @@ $('authForm').addEventListener('submit',async e=>{
   }catch(err){$('authErr').textContent='Can’t reach the server. Check your connection.'}
   finally{$('aGo').disabled=false}
 });
-$('acct').addEventListener('click',e=>{e.stopPropagation();$('acctMenu').hidden=!$('acctMenu').hidden});
+$('acct').addEventListener('click',e=>{e.stopPropagation();openSettings()});
 document.addEventListener('click',e=>{if(!e.target.closest('#acctMenu'))$('acctMenu').hidden=true});
 function appVersions(){
   const m=navigator.userAgent.match(/WishBubblesAndroid\/([\w.]+)/);
   return 'Wish Bubbles '+APP_VERSION+(m?' · Android app '+m[1]:'');
 }
 function drawSettings(){
-  $('verLine').textContent=appVersions();drawPhone();
+  $('verLine').textContent=appVersions();$('setAv').textContent=(myName||me||'?')[0].toUpperCase();$('setName').textContent=myName||'Signed in';$('setEmail').textContent=me||'';drawPhone();
   $('nameIn').value=myName;$('nameMsg').textContent='';$('acctLine').textContent=me?'Signed in as '+me:'';
   for(const b of $('sizeSeg').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.sz===prefs.size));
   const auto=REG[phoneRegion()]||REG.XX;
@@ -811,7 +956,7 @@ $('shopList').addEventListener('change',e=>{const c=e.target.closest('[data-shop
   const on=chosenShops();prefs.shops=SHOPS.map(x=>x.k).filter(k=>k===c.dataset.shop?c.checked:on.includes(k));savePrefs()});
 $('country').addEventListener('change',e=>{prefs.country=e.target.value;savePrefs();drawSettings()});
 $('logout').addEventListener('click',async()=>{
-  $('acctMenu').hidden=true;
+  $('acctMenu').hidden=true;closeSettings();
   try{await sync()}catch(e){}
   try{await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})})}catch(e){}
   const k1=LS,k2=LT;try{localStorage.removeItem(k1);localStorage.removeItem(k2)}catch(e){}
