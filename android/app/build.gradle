@@ -2,6 +2,8 @@ plugins { id 'com.android.application' }
 
 // Version number goes up by itself with every GitHub build (Google Play needs a new one for each upload).
 def buildNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+// The version people see (e.g. 1.4.0) comes from APP_VERSION in the web app's index.html, so both always match.
+def appVersion = ((rootProject.file('../index.html').text =~ /APP_VERSION='([0-9.]+)'/) ?: [[null, '1.0']])[0][1]
 def ks = System.getenv('KEYSTORE_FILE')
 
 android {
@@ -12,7 +14,7 @@ android {
         minSdk 24
         targetSdk 36
         versionCode buildNo
-        versionName "1.0.${buildNo}"
+        versionName appVersion
     }
     signingConfigs {
         if (ks) {
