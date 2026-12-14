@@ -214,23 +214,25 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 .pgbtn{height:40px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 12px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;max-width:100%}
 .pgbtn[aria-expanded=true]{border-color:var(--acc)}
 .pgbtn .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pgbtn small,.pgtab small{font-size:12px;font-weight:700;color:var(--mute)}
+.pgbtn small{font-size:12px;font-weight:700;color:var(--mute)}
+.pgtab small{min-width:16px;height:16px;border-radius:8px;padding:0 4px;background:var(--bg);color:var(--mute);font-size:10px;font-weight:800;line-height:16px;text-align:center}
 .pgbtn svg,.pgtab svg,.mvrow svg,.pgpick svg{width:18px;height:18px;flex:none}
 .pgbtn .ly{color:var(--acc);display:flex}.pgbtn .ch{color:var(--mute);display:flex}.pgbtn .ch svg{width:16px;height:16px}
 .pgpanel{max-width:900px;margin:0 auto 10px;background:var(--bg2);border:1.5px solid var(--line);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 30px -22px rgba(43,29,36,.45)}
 .pgpanel[hidden]{display:none}
 .pgpanel .ph2{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pgpanel .ph2 b{font-family:Fredoka,sans-serif;font-weight:600;font-size:17px}
-.pgtabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;overscroll-behavior-x:contain;scroll-behavior:smooth;cursor:grab;touch-action:pan-x}
+.pgstrip{display:flex;gap:8px;align-items:center}
+.pgtabs{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;overscroll-behavior-x:contain;scroll-behavior:smooth;cursor:grab;touch-action:pan-x}
 .pgtabs::-webkit-scrollbar{display:none}
 .pgtabs.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px);mask-image:linear-gradient(90deg,transparent,#000 24px)}
 .pgtabs.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
 .pgtabs.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
 .pgtabs.dragging{cursor:grabbing;scroll-behavior:auto}
-.pgtab{flex:none;height:40px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 14px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;max-width:220px}
+.pgtab{flex:none;height:40px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;max-width:220px}
 .pgtab span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pgtab[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--bg2);padding-right:6px}
-.pgtab[aria-current=page] small{color:var(--bg2);opacity:.7}
+.pgtab[aria-current=page] small{background:rgba(255,246,239,.2);color:var(--bg2)}
 .pgtab .ed{width:28px;height:28px;border-radius:14px;background:rgba(255,246,239,.18);display:flex;align-items:center;justify-content:center;border:0;color:inherit;padding:0}
 .pgtab .ed svg{width:14px;height:14px}
 .pgnew{flex:none;height:40px;border-radius:20px;border:1.5px dashed var(--mute);background:transparent;color:var(--mute);padding:0 14px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800}
@@ -271,7 +273,7 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 <footer class="dock" id="dock">
   <div class="pgpanel" id="pgPanel" hidden>
     <div class="ph2"><b>Pages</b><button type="button" class="pgnew" id="pgNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="width:16px;height:16px"><path d="M12 5v14M5 12h14"/></svg>New page</button></div>
-    <div class="pgtabs" id="pgTabs" role="tablist" aria-label="Pages"></div>
+    <div class="pgstrip" id="pgStrip" role="tablist" aria-label="Pages"><div id="pgHome" style="display:flex"></div><div class="pgtabs" id="pgTabs"></div></div>
     <p>Tap a page to switch. Tap the pencil to rename or delete it.</p>
   </div>
   <div class="pgrow" id="pgRow" hidden><button type="button" class="pgbtn" id="pgBtn" aria-expanded="false" aria-controls="pgPanel"></button></div>
@@ -763,7 +765,8 @@ function drawPages(){
   $('pgBtn').setAttribute('aria-label',(curPage==='home'?'Main page':items[curPage].name)+', '+n+' wishes. Pages');
   if($('pgPanel').hidden)return;
   const tab=(id,label)=>{const on=id===curPage;return '<button type="button" class="pgtab" role="tab" data-pg="'+id+'" aria-selected="'+on+'"'+(on?' aria-current="page"':'')+'>'+label+'<small>'+openOn(id)+'</small>'+(on&&id!=='home'?'<span class="ed" data-ed="'+id+'" role="button" aria-label="Rename or delete this page">'+I_PEN+'</span>':'')+'</button>'};
-  $('pgTabs').innerHTML=tab('home',pageLabel('home'))+pagesList().map(p=>tab(p.id,pageLabel(p.id))).join('');requestAnimationFrame(tabFades);
+  $('pgHome').innerHTML=tab('home',pageLabel('home'));   // the main page stays put; the others scroll beside it
+  $('pgTabs').innerHTML=pagesList().map(p=>tab(p.id,pageLabel(p.id))).join('');requestAnimationFrame(tabFades);
 }
 function openPanel(){$('pgPanel').hidden=false;$('pgBtn').setAttribute('aria-expanded','true');drawPages();const a=$('pgTabs').querySelector('[aria-current]');a&&a.scrollIntoView({inline:'nearest',block:'nearest'});sizeRoom&&sizeRoom()}
 function closePanel(){if($('pgPanel').hidden)return;$('pgPanel').hidden=true;$('pgBtn').setAttribute('aria-expanded','false');drawPages();sizeRoom&&sizeRoom()}
@@ -778,7 +781,7 @@ tabsEl.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!=
 addEventListener('pointermove',e=>{if(!tdrag)return;const dx=e.clientX-tdrag.x;if(Math.abs(dx)>5){tmoved=true;tabsEl.classList.add('dragging')}if(tmoved)tabsEl.scrollLeft=tdrag.s-dx});
 addEventListener('pointerup',()=>{if(!tdrag)return;tdrag=null;setTimeout(()=>{tmoved=false;tabsEl.classList.remove('dragging')},0)});
 tabsEl.addEventListener('click',e=>{if(tmoved){e.stopPropagation();e.preventDefault()}},true);
-$('pgTabs').addEventListener('click',e=>{
+$('pgStrip').addEventListener('click',e=>{
   const ed=e.target.closest('[data-ed]');if(ed){openPgSheet(ed.dataset.ed);return}
   const b=e.target.closest('[data-pg]');if(!b)return;
   if(b.dataset.pg!==curPage){setPage(b.dataset.pg);buzz('tick');const a=$('pgTabs').querySelector('[aria-current]');a&&a.scrollIntoView({inline:'nearest',block:'nearest'})}
