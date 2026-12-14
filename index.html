@@ -221,7 +221,12 @@ form{display:flex;gap:8px;max-width:900px;margin:0 auto}
 .pgpanel[hidden]{display:none}
 .pgpanel .ph2{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pgpanel .ph2 b{font-family:Fredoka,sans-serif;font-weight:600;font-size:17px}
-.pgtabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.pgtabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;overscroll-behavior-x:contain;scroll-behavior:smooth;cursor:grab;touch-action:pan-x}
+.pgtabs::-webkit-scrollbar{display:none}
+.pgtabs.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px);mask-image:linear-gradient(90deg,transparent,#000 24px)}
+.pgtabs.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+.pgtabs.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.pgtabs.dragging{cursor:grabbing;scroll-behavior:auto}
 .pgtab{flex:none;height:40px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 14px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;max-width:220px}
 .pgtab span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pgtab[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--bg2);padding-right:6px}
@@ -758,11 +763,21 @@ function drawPages(){
   $('pgBtn').setAttribute('aria-label',(curPage==='home'?'Main page':items[curPage].name)+', '+n+' wishes. Pages');
   if($('pgPanel').hidden)return;
   const tab=(id,label)=>{const on=id===curPage;return '<button type="button" class="pgtab" role="tab" data-pg="'+id+'" aria-selected="'+on+'"'+(on?' aria-current="page"':'')+'>'+label+'<small>'+openOn(id)+'</small>'+(on&&id!=='home'?'<span class="ed" data-ed="'+id+'" role="button" aria-label="Rename or delete this page">'+I_PEN+'</span>':'')+'</button>'};
-  $('pgTabs').innerHTML=tab('home',pageLabel('home'))+pagesList().map(p=>tab(p.id,pageLabel(p.id))).join('');
+  $('pgTabs').innerHTML=tab('home',pageLabel('home'))+pagesList().map(p=>tab(p.id,pageLabel(p.id))).join('');requestAnimationFrame(tabFades);
 }
 function openPanel(){$('pgPanel').hidden=false;$('pgBtn').setAttribute('aria-expanded','true');drawPages();const a=$('pgTabs').querySelector('[aria-current]');a&&a.scrollIntoView({inline:'nearest',block:'nearest'});sizeRoom&&sizeRoom()}
 function closePanel(){if($('pgPanel').hidden)return;$('pgPanel').hidden=true;$('pgBtn').setAttribute('aria-expanded','false');drawPages();sizeRoom&&sizeRoom()}
 $('pgBtn').addEventListener('click',()=>$('pgPanel').hidden?openPanel():closePanel());
+// the page tabs scroll sideways: swipe on a phone, mouse wheel or drag on a computer; edges fade when there's more
+const tabsEl=$('pgTabs');
+function tabFades(){const t=tabsEl;t.classList.toggle('fl',t.scrollLeft>2);t.classList.toggle('fr',t.scrollLeft+t.clientWidth<t.scrollWidth-2)}
+tabsEl.addEventListener('scroll',tabFades,{passive:true});addEventListener('resize',tabFades);
+tabsEl.addEventListener('wheel',e=>{if(tabsEl.scrollWidth<=tabsEl.clientWidth||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;e.preventDefault();tabsEl.scrollBy({left:e.deltaY,behavior:'auto'})},{passive:false});
+let tdrag=null,tmoved=false;
+tabsEl.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;tdrag={x:e.clientX,s:tabsEl.scrollLeft};tmoved=false});
+addEventListener('pointermove',e=>{if(!tdrag)return;const dx=e.clientX-tdrag.x;if(Math.abs(dx)>5){tmoved=true;tabsEl.classList.add('dragging')}if(tmoved)tabsEl.scrollLeft=tdrag.s-dx});
+addEventListener('pointerup',()=>{if(!tdrag)return;tdrag=null;setTimeout(()=>{tmoved=false;tabsEl.classList.remove('dragging')},0)});
+tabsEl.addEventListener('click',e=>{if(tmoved){e.stopPropagation();e.preventDefault()}},true);
 $('pgTabs').addEventListener('click',e=>{
   const ed=e.target.closest('[data-ed]');if(ed){openPgSheet(ed.dataset.ed);return}
   const b=e.target.closest('[data-pg]');if(!b)return;
